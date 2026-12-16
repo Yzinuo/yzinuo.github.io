@@ -197,3 +197,5 @@ body:has(.overlay[open]) { overflow: hidden; }
 .reader .prose code.note-formula { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
 .reader .prose .code-block-wrapper { max-width: 100%; }
 .reader .prose pre { overflow-x: auto; }
+
+@media (max-width: 560px) { .end { flex-wrap: wrap; gap: 15px; } .end a:first-child { flex-basis: 100%; } }

@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+const github = 'https://github.com/' + (import.meta.env.VITE_JOURNAL_REPO || 'Yzinuo/Gin_Gorm_Blog').split('/')[0]
 const menu = ref(null)
 const route = useRoute()
 const router = useRouter()
@@ -56,7 +57,7 @@ function journal() {
           <small>0{{ i + 1 }}</small><span>{{ en }}</span><b>{{ cn }}</b> ↗
         </RouterLink>
       </nav>
-      <a href="https://github.com/Yzinuo" target="_blank" rel="noopener">GITHUB ↗</a>
+      <a :href="github" target="_blank" rel="noopener">GITHUB ↗</a>
     </dialog>
   </header>
 </template>

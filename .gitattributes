@@ -1,0 +1,2 @@
+front/src/journal/posts/*.md text eol=lf
+deploy/*.sh text eol=lf

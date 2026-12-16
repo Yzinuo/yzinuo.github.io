@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:studio": "vite build --config studio/vite.config.js",
     "preview": "vite preview",
     "lint": "eslint .",
     "up": "taze major -I"

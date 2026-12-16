@@ -4,6 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import Masthead from './Masthead.vue'
 import Cover from './Cover.vue'
 
+const blogBase = import.meta.env.BASE_URL
+const pagesMode = import.meta.env.MODE === 'pages'
+const github = 'https://github.com/' + (import.meta.env.VITE_JOURNAL_REPO || 'Yzinuo/Gin_Gorm_Blog').split('/')[0]
 const route = useRoute()
 const router = useRouter()
 const home = route.path === '/'
@@ -85,7 +88,8 @@ onMounted(load)
     </section>
     <footer class="end">
       <RouterLink to="/about">认识 Zane <span>↗</span></RouterLink>
-      <a href="https://github.com/Yzinuo" rel="noopener" target="_blank">GITHUB ↗</a>
+      <a v-if="pagesMode" :href="blogBase + 'admin/'">写作后台 ↗</a>
+      <a :href="github" rel="noopener" target="_blank">GITHUB ↗</a>
       <button @click="top">TOP ↑</button>
     </footer>
   </main>

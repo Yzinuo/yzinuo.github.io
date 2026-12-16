@@ -2,7 +2,7 @@ name: Zane Pages
 on:
   push:
     branches: [main]
-    paths: ['front/**', '.github/workflows/pages.yml']
+    paths: ['front/**', 'admin/studio/**', 'admin/package.json', 'admin/pnpm-lock.yaml', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,10 +21,16 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Build public journal
         working-directory: front
+        env:
+          VITE_JOURNAL_REPO: ${{ github.repository }}
         run: |
           npm install -g pnpm@9.15.4 --registry=https://registry.npmjs.org
           pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
           pnpm build:pages
+          cd ../admin
+          pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
+          node --test studio/*.test.js
+          pnpm build:studio
       - uses: actions/upload-pages-artifact@v4
         with:
           path: front/dist

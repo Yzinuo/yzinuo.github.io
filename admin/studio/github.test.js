@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { github, postDir } from './github.js'
+import { parsePost, serializePost } from '../../front/src/journal/format.js'
+
+const note = { title: '中文标题 · Test', content: '一段正文\n\n![图](notes/sample.png)', tags: ['技术'], date: '2026-12-16', category: '学习' }
+const assets = { 'notes/sample.png': 'data:image/png;base64,YWJj', 'notes/unused.png': 'data:image/png;base64,eHk=' }
+function setup({ conflict, wrongUser } = {}) {
+  const writes = []
+  const path = postDir + '25.md'
+  const api = github('github_pat_mock', async (url, options) => {
+    const { method, body, headers } = options
+    assert.equal(headers.Authorization, 'Bearer github_pat_mock')
+    assert.equal(options.redirect, 'error')
+    if (body)
+      writes.push({ method, body: JSON.parse(body) })
+    const reply = data => Response.json(data)
+    if (url.endsWith('/user')) return reply({ id: wrongUser ? 8 : 42, login: 'writer' })
+    if (!url.includes('/git/')) return reply({ owner: { id: 42 }, permissions: { push: true } })
+    if (url.endsWith('/git/ref/heads/main')) return reply({ object: { sha: 'head' } })
+    if (url.endsWith('/git/commits/head')) return reply({ tree: { sha: 'base' } })
+    if (url.includes('/git/trees/base?')) return reply({ tree: [{ path: postDir + '24.md', sha: 'v1' }] })
+    if (url.endsWith('/git/blobs')) return reply({ sha: 'asset' })
+    if (url.endsWith('/git/trees')) return reply({ sha: 'tree', tree: [{ path, sha: 'new' }] })
+    if (url.endsWith('/git/commits')) return reply({ sha: 'commit' })
+    if (url.endsWith('/git/refs/heads/main')) return conflict ? new Response(null, { status: 422 }) : reply({})
+    throw new Error(url)
+  })
+  return { api, writes }
+}
+
+test('new post, metadata and only referenced images share a single non-forced commit', async () => {
+  const { api, writes } = setup()
+  assert.equal(await api.connect(), 'writer')
+  assert.deepEqual(await api.publish(note, assets), { id: 25, sha: 'new', commit: 'commit' })
+  assert.equal(writes.length, 4)
+  assert.deepEqual(writes[0].body, { encoding: 'base64', content: 'YWJj' })
+  assert.equal(writes[1].body.base_tree, 'base')
+  assert.deepEqual(writes[1].body.tree.map(x => x.path), [postDir + '25.md', 'front/public/notes/sample.png'])
+  assert.deepEqual(parsePost(25, writes[1].body.tree[0].content), { ...note, id: 25, cover: '' })
+  assert.deepEqual(writes[2].body.parents, ['head'])
+  assert.deepEqual(writes[3], { method: 'PATCH', body: { sha: 'commit', force: false } })
+})
+
+test('refuse stale edits, missing attachments and invalid dates before updating any files', async () => {
+  const { api, writes } = setup()
+  await assert.rejects(api.publish({ ...note, id: 24, sha: 'older' }), /别处更新/)
+  await assert.rejects(api.publish(note), /找不到文内图片/)
+  await assert.rejects(api.publish({ ...note, date: '2026-02-29' }), /日期/)
+  await assert.rejects(api.publish({ ...note, content: 'github_pat_mock' }), /令牌/)
+  assert.equal(writes.length, 0)
+})
+test('account and branch conflicts fail explicitly', async () => {
+  await assert.rejects(setup({ wrongUser: true }).api.connect(), /所有者/)
+  await assert.rejects(setup({ conflict: true }).api.publish(note, assets), /拒绝/)
+})
+test('published catalog preserves Markdown, IDs and byte-level Git file versions', () => {
+  const notes = JSON.parse(readFileSync(new URL('../../front/dist/journal.json', import.meta.url)))
+  for (const item of notes) {
+    const raw = readFileSync(new URL('../../front/src/journal/posts/' + item.id + '.md', import.meta.url))
+    const sha = createHash('sha1').update('blob ' + raw.length + '\0').update(raw).digest('hex')
+    assert.equal(item.sha, sha)
+    assert.deepEqual({ ...parsePost(item.id, serializePost(item)), sha }, item)
+  }
+})

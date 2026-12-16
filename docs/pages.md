@@ -2,20 +2,40 @@
 
 公开站点为 https://yzinuo.github.io/Gin_Gorm_Blog/ 。主分支更新 front 后，Zane Pages 工作流在 GitHub Actions 上构建并发布。Pages 只收到 front/dist，不读取旧站、数据库或部署环境文件。浏览器使用本地文章、图片、字体、KaTeX 和 3D 履历资源。
 
-## 写文章
+## 使用在线写作后台
 
-1. 在 front/src/journal/posts 添加一篇以唯一正整数命名的 Markdown 文件，例如 25.md。
-2. 在 front/src/journal/index.json 追加一项。字段 id 对应文件名，title 是标题，date 用 YYYY-MM-DD，category 是分类，tags 是字符串数组，cover 可为空字符串。
-3. 将插图放进 front/public/notes，在正文引用 ![说明](notes/example.png)。使用 Markdown 的行内公式或独立公式时，用美元符号包住公式。
-4. 提交到 main，查看 Actions 中的 Zane Pages。回滚时还原对应提交后再推送。原后台改动不会自动同步到 Pages。
+打开 https://yzinuo.github.io/Gin_Gorm_Blog/admin/ ，或从博客页脚进入「写作后台」。界面公开可见，发布需要仓库所有者授权。未连接时也能写作、预览和保存本地草稿。
 
-本机使用 Node 22 和 pnpm 9.15.4。在 front 下执行 pnpm install --frozen-lockfile、pnpm build:pages、pnpm preview --mode pages。开发模式可用 pnpm dev --mode pages。更改项目路径时同步修改 front/.env.pages。构建会生成归档、履历和各篇文章的入口 HTML，支持直接打开和刷新。
+1. 点击「连接 GitHub」，通过弹窗中的链接创建细粒度个人访问令牌。资源所有者选 Yzinuo，仓库范围选 Only select repositories，只选择 Gin_Gorm_Blog。仓库权限只需 Contents 的 Read and write 及自动附带的 Metadata 读取权。建议选较短有效期。
+2. 将令牌填入自己博客 HTTPS 地址下的连接框。令牌只保留在当前标签页内存，刷新或断开后需重新输入。不要将令牌放进文章、聊天、代码或 Actions 日志。在 GitHub 设置中可以撤销令牌。
+3. 新建或点选已有文章，填写标题、分类和日期，标签用逗号隔开。使用 Markdown 写作，点「＋ 图片」或粘贴图片。日期用于排序，不会定时发布。预览仅允许站内插图。单张图片不超过 10 MB。
+4. 点击「一键发布」。系统把文章与新增插图合并为一次 Git 提交，GitHub Actions 随后部署。「已提交」表示 GitHub 已接收，「已上线」表示已验证 Pages 中的文章版本。部署失败可通过 [Actions](https://github.com/Yzinuo/Gin_Gorm_Blog/actions/workflows/pages.yml) 检查并重跑。
+
+本机草稿使用浏览器 IndexedDB，不会上传到公开仓库。清理站点数据或换设备后无法取回，重要草稿请下载 Markdown 备份。已发布文章保留在 Git 历史中。仓库中的文章有较新版本时会阻止覆盖，请先下载草稿再刷新核对。旧 Gin 后台仍在完整部署中可用，与 Pages 不自动同步。
+
+## 在 IDE 中写作
+
+只需在 front/src/journal/posts 下创建唯一的正整数文件名，如 25.md，按以下格式填写。无需另改索引。
+
+```markdown
+---
+title: 我的健身与编程生活
+date: 2026-12-16
+category: 生活
+tags: [健身, 日常]
+---
+正文从这里开始。
+```
+
+插图放在 front/public/notes，文件名用英文、数字和短横线，引用方式为 `![说明](notes/example.png)`。推送到 main 后会自动构建。不同设备开始写作前先拉取 main，避免重复使用相同编号。
+
+本地使用 Node 22 和 pnpm 9.15.4。在 front 和 admin 分别执行 pnpm install --frozen-lockfile。在 front 执行 pnpm build:pages，接着在 admin 执行 node --test studio/*.test.js 和 pnpm build:studio，最后回到 front 执行 pnpm preview --mode pages。后台构建输出在 front/dist/admin。请勿将 front/dist 上传到仓库。
 
 ## 迁移范围
 
 2026-12-16 的 zanecode.top 公开文章快照含 22 篇正文、标题、日期、分类、标签及 47 个去重图片文件。文章 ID 与原站一致。摘要列表与每篇详情的正文已经逐项比较。封面文件保留在索引中。22 号文章原图“图片和附件/image%206.png”无法从原站读取，正文中注明了替代说明。八条履历描述与仓库内容一致。
 
-原数据库、账号、草稿、浏览计数、评论和留言未包含在公开快照中。关停旧服务前应另行备份 MySQL、上传目录、对象存储及部署配置，保存在私有位置。登录、评论写入、管理后台和实时接口只在完整部署中启用。
+原数据库、账号、草稿、浏览计数、评论和留言未包含在公开快照中。关停旧服务前应另行备份 MySQL、上传目录、对象存储及部署配置，保存在私有位置。原站用户登录、评论写入、数据库管理和实时接口只在完整部署中启用。
 
 ## 保留 Gin 服务的部署
 

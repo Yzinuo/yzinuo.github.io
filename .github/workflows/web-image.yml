@@ -2,7 +2,7 @@ name: Web image
 on:
   push:
     branches: [main]
-    paths: ['front/**', 'admin/**', 'Dockerfile', '.dockerignore', 'deploy/build/web/**', '.github/workflows/web-image.yml']
+    paths: ['front/**', '!front/src/journal/posts/**', '!front/public/notes/**', 'admin/**', '!admin/studio/**', 'Dockerfile', '.dockerignore', 'deploy/build/web/**', '.github/workflows/web-image.yml']
   workflow_dispatch:
 
 permissions:
