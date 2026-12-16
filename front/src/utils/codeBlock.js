@@ -37,7 +37,7 @@ export function enhanceCodeBlocks(container) {
         <span class="code-dot red"></span>
         <span class="code-dot yellow"></span>
         <span class="code-dot green"></span>
-        <span class="code-lang-name">${lang}</span>
+        <span class="code-lang-name"></span>
       </div>
       <button type="button" class="code-copy-btn" aria-label="复制代码">
         <span class="copy-icon">⎘</span>
@@ -45,6 +45,7 @@ export function enhanceCodeBlocks(container) {
       </button>
     `
 
+    header.querySelector('.code-lang-name').textContent = lang
     const copyBtn = header.querySelector('.code-copy-btn')
     copyBtn.addEventListener('click', async () => {
       try {

@@ -7,9 +7,9 @@ const basicRoutes = [
   {
     name: 'Home',
     path: '/',
-    component: () => import('@/views/home/index.vue'),
+    component: () => import('@/journal/Journal.vue'),
     meta: {
-      title: 'Zane',
+      title: 'Zane', immersive: true,
     },
   },
   {
@@ -115,7 +115,7 @@ const basicRoutes = [
 export const router = createRouter({
   history: createWebHistory('/'),
   routes: basicRoutes,
-  scrollBehavior: () => ({ left: 0, top: 0 }),
+  scrollBehavior: (to, from, saved) => to.path === from.path && to.hash === from.hash ? false : to.hash === '#journal' ? { el: '#journal' } : saved || { top: 0 },
 })
 
 router.afterEach((to) => {

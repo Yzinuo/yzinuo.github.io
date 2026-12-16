@@ -71,7 +71,7 @@ services:
         ipv4_address: ${BACKEND_HOST}
 
   gvb-web:
-    build: ${WEB_BUILD_CONTEXT}
+    image: ${WEB_IMAGE:-gvb-web:local}
     container_name: gvb-web
     restart: always
     volumes: 

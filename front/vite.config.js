@@ -19,8 +19,8 @@ export default defineConfig((configEnv) => {
     plugins: [
       vue(),
       unocss(),
-      viteCompression({ algorithm: 'gzip' }),
-      visualizer({ open: false, gzipSize: true, brotliSize: true }),
+      configEnv.mode !== 'pages' && viteCompression({ algorithm: 'gzip' }),
+      process.env.ANALYZE === '1' && visualizer({ open: false, gzipSize: true, brotliSize: true }),
     ],
     server: {
       host: '0.0.0.0',

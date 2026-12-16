@@ -57,3 +57,7 @@ deploy/start/*
 # Exception: Keep docker.yaml (and docker-compose.yml) in deploy/start
 !deploy/start/docker.yaml
 !deploy/start/docker-compose.yml
+
+!.github/workflows/*.yml
+front/dist-server/
+*:Zone.Identifier

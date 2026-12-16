@@ -20,6 +20,7 @@ hljs.registerLanguage('bash', bash)
 hljs.registerLanguage('json', json)
 hljs.registerLanguage('javascript', javascript)
 
+const pages = import.meta.env.MODE === 'pages'
 const story = ref(null)
 const scene = ref(null)
 const chapter = ref(0)
@@ -70,6 +71,10 @@ function fallbackSticker(event, entry) {
 // 经历与资源清单同时到达后一起赋值：profile 与 managedAssets 在同一个同步块
 // 里更新，stickers 只重算一次，3D 场景也就不会连着跑两轮贴纸下载。
 async function loadResumeAndAssets() {
+  if (pages) {
+    resumeStatus.value = 'ready'
+    return
+  }
   resumeStatus.value = 'loading'
   const [resume, assets] = await Promise.allSettled([api.getResume(), api.getAssets('resume')])
   if (disposed)
@@ -97,6 +102,10 @@ function explore(id) {
 }
 
 async function loadIntroduction() {
+  if (pages) {
+    textStatus.value = 'ready'
+    return
+  }
   textStatus.value = 'loading'
   try {
     const { data } = await api.about()
@@ -141,7 +150,7 @@ onUnmounted(() => disposed = true)
         返回博客 ↗
       </RouterLink>
       <a href="#entry-1" @click.prevent="explore('entry-1')">经历</a>
-      <a href="#more-about" @click.prevent="explore('more-about')">更多关于我</a>
+      <a v-if="html" href="#more-about" @click.prevent="explore('more-about')">更多关于我</a>
     </nav>
     <div ref="story" class="atlas-story">
       <section id="introduction" class="story-section introduction" data-frame="0">

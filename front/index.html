@@ -1,33 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#141316">
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://rsms.me/">
-  <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-
-  <title>Zane</title>
-
-  <!-- 允许加载 http 资源 -->
-  <!-- <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"> -->
-  <!-- 腾讯验证码 -->
-  <!-- <script src="https://ssl.captcha.qq.com/TCaptcha.js"></script> -->
-
-  <!-- mathjax -->
-  <script src="/js/mathjax.js"></script>
-  <script id="Ma thJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-</head>
-
-
-<body>
-  <div id="app"> </div>
-  <script type="module" src="/src/main.js"></script>
-  <!-- TODO: 添加页面切换加载效果 -->
-</body>
-
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Zane 的个人博客。记录 AI 推理、分布式系统、Go 开发与生活。">
+    <meta name="theme-color" content="#fafaf7">
+    <link rel="icon" type="image/svg+xml" href="/z.svg">
+    <title>Zane Blog</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="veil" aria-hidden="true"><img src="/z.svg" alt=""></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

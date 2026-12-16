@@ -5,14 +5,18 @@
     "dev": "vite",
     "lint": "eslint .",
     "build": "vite build",
+    "build:pages": "vite build --mode pages && node pages.mjs",
     "preview": "vite preview",
     "up": "taze major -I"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "5",
+    "@fontsource/bodoni-moda": "5",
     "@vueuse/core": "^10.7.0",
     "axios": "^1.6.2",
     "dayjs": "^1.11.10",
     "highlight.js": "^11.9.0",
+    "katex": "0.16",
     "lodash-es": "^4.17.21",
     "marked": "^11.0.1",
     "pinia": "^2.1.7",

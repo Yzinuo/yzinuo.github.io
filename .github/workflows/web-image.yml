@@ -1,0 +1,28 @@
+name: Web image
+on:
+  push:
+    branches: [main]
+    paths: ['front/**', 'admin/**', 'Dockerfile', '.dockerignore', 'deploy/build/web/**', '.github/workflows/web-image.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  nginx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the public and admin clients off-server
+        run: |
+          docker build -t "gvb-web:$GITHUB_SHA" .
+          docker save "gvb-web:$GITHUB_SHA" | gzip > gvb-web.tar.gz
+          sha256sum gvb-web.tar.gz > SHA256SUMS
+          echo "$GITHUB_SHA" > revision
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gvb-web-linux-amd64
+          path: |
+            gvb-web.tar.gz
+            SHA256SUMS
+            revision
+          retention-days: 30
