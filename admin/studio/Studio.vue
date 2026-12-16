@@ -349,7 +349,7 @@ async function publish() {
         </div>
         <MdEditor ref="editor" :key="form.key" v-model="form.content" :class="{ onlyPreview: mode === '预览' }"
           :toolbars="[]" :footers="[]" :preview="mode !== '写作'" :sanitize="preview" :read-only="busy"
-          no-iconfont no-katex no-mermaid no-highlight no-prettier no-img-zoom-in
+          no-upload-img no-iconfont no-katex no-mermaid no-highlight no-prettier no-img-zoom-in
           placeholder="在这里写 Markdown，或粘贴图片…" @on-save="save" @on-upload-img="addImages" />
       </section>
       <footer>
