@@ -62,14 +62,69 @@ export function createResumeScene({ canvas, stage, map, modelURL, getSections, g
   const desired = new THREE.Quaternion()
   const rotation = new THREE.Euler(0, 0, 0, 'YXZ')
 
+  const STICKER_TIMEOUT = 25000
+  const STICKER_RETRIES = 2
+  const STICKER_CONCURRENCY = 4
+
+  // 取图 + 解码单张贴纸，失败时按指数退避重试。
+  // 网络抖动、R2 偶发 5xx、移动网络切换都会让单次请求失败；只试一次就整批
+  // 报「部分贴纸加载失败」，会把一次瞬时失败长期留在页面上。
+  async function loadStickerBitmap(url) {
+    let lastError
+    for (let attempt = 0; attempt <= STICKER_RETRIES; attempt++) {
+      if (disposed || signal.aborted)
+        throw new DOMException('The résumé scene was disposed', 'AbortError')
+      const timeout = new AbortController()
+      const abort = () => timeout.abort()
+      signal.addEventListener('abort', abort, { once: true })
+      const timer = setTimeout(abort, STICKER_TIMEOUT)
+      try {
+        const response = await fetch(url, { signal: timeout.signal })
+        if (!response.ok)
+          throw new Error(`Sticker request failed: ${response.status}`)
+        return await createImageBitmap(await response.blob())
+      }
+      catch (error) {
+        lastError = error
+        if (signal.aborted || disposed)
+          throw error
+        if (attempt < STICKER_RETRIES)
+          await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)))
+      }
+      finally {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', abort)
+      }
+    }
+    throw lastError
+  }
+
+  // 限制并发，避免 8 张贴纸同时抢占带宽、把彼此挤到超时。
+  async function mapWithConcurrency(items, limit, worker) {
+    const list = [...items]
+    const results = new Array(list.length).fill(false)
+    let cursor = 0
+    const runners = Array.from({ length: Math.min(limit, list.length) || 1 }, async () => {
+      while (cursor < list.length) {
+        const index = cursor++
+        results[index] = await worker(list[index], index)
+      }
+    })
+    await Promise.all(runners)
+    return results
+  }
+
   async function updateStickers() {
     if (!model || disposed || !stickerMaterials.size)
       return
     const revision = ++stickerRevision
-    const results = await Promise.allSettled(getStickers().map(async (sticker) => {
+    const failures = await mapWithConcurrency(getStickers(), STICKER_CONCURRENCY, async (sticker) => {
+      // 已经有更新的一批在跑时这一批直接让位，避免重复下载同一批贴纸。
+      if (disposed || revision !== stickerRevision)
+        return false
       const slots = stickerMaterials.get(sticker.object)
       if (!slots)
-        return
+        return false
       if (!sticker.image) {
         slots.forEach(({ material, original }) => {
           if (material.map !== original)
@@ -77,20 +132,13 @@ export function createResumeScene({ canvas, stage, map, modelURL, getSections, g
           material.map = original
           material.needsUpdate = true
         })
-        return
+        return false
       }
-      const timeout = new AbortController()
-      const abort = () => timeout.abort()
-      signal.addEventListener('abort', abort, { once: true })
-      const timer = setTimeout(abort, 15000)
       let bitmap
       try {
-        const response = await fetch(sticker.image, { signal: timeout.signal })
-        if (!response.ok)
-          throw new Error('Sticker unavailable')
-        bitmap = await createImageBitmap(await response.blob())
+        bitmap = await loadStickerBitmap(sticker.image)
         if (disposed || revision !== stickerRevision)
-          return
+          return false
         slots.forEach(({ material, original }) => {
           // Preserve the original UV transform and aspect ratio. Fit new images
           // inside the texture without stretching the sticker geometry.
@@ -117,6 +165,7 @@ export function createResumeScene({ canvas, stage, map, modelURL, getSections, g
           material.map = texture
           material.needsUpdate = true
         })
+        return false
       }
       catch (error) {
         if (!disposed && revision === stickerRevision) {
@@ -127,16 +176,14 @@ export function createResumeScene({ canvas, stage, map, modelURL, getSections, g
             material.needsUpdate = true
           })
         }
-        throw error
+        return true
       }
       finally {
         bitmap?.close()
-        clearTimeout(timer)
-        signal.removeEventListener('abort', abort)
       }
-    }))
+    })
     if (!disposed && revision === stickerRevision)
-      onStickerError(results.some(result => result.status === 'rejected'))
+      onStickerError(failures.some(Boolean))
   }
 
   function updateScroll() {

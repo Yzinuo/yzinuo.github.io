@@ -7,3 +7,15 @@
 .git
 deploy/start/server.crt
 deploy/start/server.key
+
+# --- 构建期必需的 Vite 环境文件（回归修复）---
+# 上面的 **/.env 与 **/.env.* 会把 front/ 和 admin/ 的 .env 一起排除，
+# 导致 vite build 时 VITE_API / VITE_BASE_API / VITE_PUBLIC_PATH 全部缺失，
+# 打包产物里的 API 基址变成字面量 "undefined"（请求 /undefined/front/... → 403）。
+# 这里显式放行；deploy/start/.env（含数据库口令）继续排除。
+!front/.env
+!front/.env.development
+!front/.env.production
+!admin/.env
+!admin/.env.development
+!admin/.env.production

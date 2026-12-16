@@ -39,11 +39,18 @@ const resumeStatus = ref('loading')
 const managedAssets = ref({})
 const modelURL = computed(() => managedAssets.value['resume.model']?.model?.src || `${base}resume/resume-ready.optimized.glb`)
 
+// 生产构建里 VITE_BACKEND_URL 仍是开发地址（http://localhost:8765）时，
+// 相对路径会被拼成访问者自己机器上的地址并必然失败，这里回退到同源。
+const backendBase = (() => {
+  const configured = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/$/, '')
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured) ? '' : configured
+})()
+
 function stickerURL(entry) {
   if (entry.image) {
     if (/^https?:\/\//i.test(entry.image))
       return entry.image
-    return `${(import.meta.env.VITE_BACKEND_URL || '').replace(/\/$/, '')}/${entry.image.replace(/^\//, '')}`
+    return `${backendBase}/${entry.image.replace(/^\//, '')}`
   }
   return managedSticker(entry) || `${base}resume/${entry.originalImage}`
 }
@@ -60,32 +67,23 @@ function fallbackSticker(event, entry) {
     event.target.src = fallback
 }
 
-async function loadResume() {
+// 经历与资源清单同时到达后一起赋值：profile 与 managedAssets 在同一个同步块
+// 里更新，stickers 只重算一次，3D 场景也就不会连着跑两轮贴纸下载。
+async function loadResumeAndAssets() {
   resumeStatus.value = 'loading'
-  try {
-    const { data } = await api.getResume()
-    if (!Array.isArray(data?.entries) || data.entries.length !== 8)
-      throw new Error('Invalid résumé configuration')
-    if (disposed)
-      return
-    profile.value = data.entries
+  const [resume, assets] = await Promise.allSettled([api.getResume(), api.getAssets('resume')])
+  if (disposed)
+    return
+  const entries = resume.status === 'fulfilled' ? resume.value?.data?.entries : null
+  if (Array.isArray(entries) && entries.length === 8) {
+    profile.value = entries
     resumeStatus.value = 'ready'
   }
-  catch {
-    if (!disposed)
-      resumeStatus.value = 'error'
+  else {
+    resumeStatus.value = 'error'
   }
-}
-
-async function loadAssets() {
-  try {
-    const { data } = await api.getAssets('resume')
-    if (!disposed)
-      managedAssets.value = data?.assets || {}
-  }
-  catch {
-    // Keep repository/profile fallbacks readable when manifest or R2 is down.
-  }
+  if (assets.status === 'fulfilled')
+    managedAssets.value = assets.value?.data?.assets || {}
 }
 
 function explore(id) {
@@ -119,8 +117,7 @@ async function loadIntroduction() {
   }
 }
 onMounted(loadIntroduction)
-onMounted(loadResume)
-onMounted(loadAssets)
+onMounted(loadResumeAndAssets)
 onUnmounted(() => disposed = true)
 </script>
 
@@ -159,7 +156,7 @@ onUnmounted(() => disposed = true)
         <small>08 EXPERIENCES / 一段持续生长的旅程</small>
         <p v-if="resumeStatus === 'error'" role="status">
           最新经历暂未加载，正在展示默认介绍。
-          <button type="button" class="entry-focus" @click="loadResume">
+          <button type="button" class="entry-focus" @click="loadResumeAndAssets">
             重新加载
           </button>
         </p>
