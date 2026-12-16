@@ -193,3 +193,7 @@ body:has(.overlay[open]) { overflow: hidden; }
 }
 .ink-print.active { opacity: 1; transition-duration: .12s,.24s; }
 @media (prefers-reduced-motion: reduce) { .ink-print { display: none; } }
+.reader .prose :not(pre) > code:not(.note-formula) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reader .prose code.note-formula { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+.reader .prose .code-block-wrapper { max-width: 100%; }
+.reader .prose pre { overflow-x: auto; }
