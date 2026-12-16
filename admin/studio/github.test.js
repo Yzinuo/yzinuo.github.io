@@ -65,3 +65,16 @@ test('published catalog preserves Markdown, IDs and byte-level Git file versions
     assert.deepEqual({ ...parsePost(item.id, serializePost(item)), sha }, item)
   }
 })
+
+test('Pages serves the blog from the root and forwards old project links', () => {
+  const dist = new URL('../../front/dist/', import.meta.url)
+  const read = name => readFileSync(new URL(name, dist), 'utf8')
+  const home = read('index.html')
+  assert.match(home, /src="\/assets\//)
+  assert.doesNotMatch(home, /Gin_Gorm_Blog/)
+  const posts = JSON.parse(read('journal.json'))
+  for (const route of ['', 'archives/', 'about/', 'admin/', ...posts.map(post => 'article/' + post.id + '/')]) {
+    const page = read('Gin_Gorm_Blog/' + route + 'index.html')
+    assert.ok(page.includes('location.replace("/' + route + '" + location.search + location.hash)'))
+  }
+})

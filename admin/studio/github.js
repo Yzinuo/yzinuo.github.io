@@ -1,6 +1,6 @@
 import { localMedia, serializePost } from '../../front/src/journal/format.js'
 
-export const repository = import.meta.env?.VITE_JOURNAL_REPO || 'Yzinuo/Gin_Gorm_Blog'
+export const repository = import.meta.env?.VITE_JOURNAL_REPO || 'Yzinuo/yzinuo.github.io'
 export const project = 'https://github.com/' + repository
 export const postDir = 'front/src/journal/posts/'
 const mediaDir = 'front/public/'

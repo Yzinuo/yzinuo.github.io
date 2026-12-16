@@ -2,7 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-const github = 'https://github.com/' + (import.meta.env.VITE_JOURNAL_REPO || 'Yzinuo/Gin_Gorm_Blog').split('/')[0]
+const github = 'https://github.com/' + (import.meta.env.VITE_JOURNAL_REPO || 'Yzinuo/yzinuo.github.io').split('/')[0]
 const menu = ref(null)
 const route = useRoute()
 const router = useRouter()

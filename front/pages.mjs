@@ -18,9 +18,23 @@ for (const file of readdirSync('src/journal/posts').filter(file => file.endsWith
 }
 notes.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
 writeFileSync('dist/journal.json', JSON.stringify(notes))
-for (const route of ['about', 'archives', ...notes.map(p => 'article/' + p.id)]) {
+const routes = ['about', 'archives', ...notes.map(p => 'article/' + p.id)]
+for (const route of routes) {
   mkdirSync('dist/' + route, { recursive: true })
   copyFileSync('dist/index.html', 'dist/' + route + '/index.html')
+}
+// GitHub redirects renamed Git repositories, but not their old Pages URLs.
+for (const route of ['', 'admin', ...routes]) {
+  const target = route ? '/' + route + '/' : '/'
+  const directory = 'dist/Gin_Gorm_Blog/' + route
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(directory + '/index.html', [
+    '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Zane Blog</title>',
+    '<link rel="canonical" href="' + target + '">',
+    '<script>location.replace("' + target + '" + location.search + location.hash)</script>',
+    '<noscript><meta http-equiv="refresh" content="0;url=' + target + '"></noscript>',
+    '<a href="' + target + '">前往新地址</a></html>',
+  ].join('\n'))
 }
 copyFileSync('dist/index.html', 'dist/404.html')
 writeFileSync('dist/.nojekyll', '')

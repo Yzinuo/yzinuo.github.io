@@ -1,15 +1,15 @@
 # Zane Blog
 
-公开站点为 https://yzinuo.github.io/Gin_Gorm_Blog/ 。主分支更新 front 后，Zane Pages 工作流在 GitHub Actions 上构建并发布。Pages 只收到 front/dist，不读取旧站、数据库或部署环境文件。浏览器使用本地文章、图片、字体、KaTeX 和 3D 履历资源。
+公开站点为 https://yzinuo.github.io/ 。主分支更新 front 后，Zane Pages 工作流在 GitHub Actions 上构建并发布。Pages 只收到 front/dist，不读取旧站、数据库或部署环境文件。浏览器使用本地文章、图片、字体、KaTeX 和 3D 履历资源。
 
 ## 使用在线写作后台
 
-打开 https://yzinuo.github.io/Gin_Gorm_Blog/admin/ ，或从博客页脚进入「写作后台」。界面公开可见，发布需要仓库所有者授权。未连接时也能写作、预览和保存本地草稿。
+打开 https://yzinuo.github.io/admin/ ，或从博客页脚进入「写作后台」。界面公开可见，发布需要仓库所有者授权。未连接时也能写作、预览和保存本地草稿。
 
-1. 点击「连接 GitHub」，通过弹窗中的链接创建细粒度个人访问令牌。资源所有者选 Yzinuo，仓库范围选 Only select repositories，只选择 Gin_Gorm_Blog。仓库权限只需 Contents 的 Read and write 及自动附带的 Metadata 读取权。建议选较短有效期。
+1. 点击「连接 GitHub」，通过弹窗中的链接创建细粒度个人访问令牌。资源所有者选 Yzinuo，仓库范围选 Only select repositories，只选择 yzinuo.github.io。仓库权限只需 Contents 的 Read and write 及自动附带的 Metadata 读取权。建议选较短有效期。
 2. 将令牌填入自己博客 HTTPS 地址下的连接框。令牌只保留在当前标签页内存，刷新或断开后需重新输入。不要将令牌放进文章、聊天、代码或 Actions 日志。在 GitHub 设置中可以撤销令牌。
 3. 新建或点选已有文章，填写标题、分类和日期，标签用逗号隔开。使用 Markdown 写作，点「＋ 图片」或粘贴图片。日期用于排序，不会定时发布。预览仅允许站内插图。单张图片不超过 10 MB。
-4. 点击「一键发布」。系统把文章与新增插图合并为一次 Git 提交，GitHub Actions 随后部署。「已提交」表示 GitHub 已接收，「已上线」表示已验证 Pages 中的文章版本。部署失败可通过 [Actions](https://github.com/Yzinuo/Gin_Gorm_Blog/actions/workflows/pages.yml) 检查并重跑。
+4. 点击「一键发布」。系统把文章与新增插图合并为一次 Git 提交，GitHub Actions 随后部署。「已提交」表示 GitHub 已接收，「已上线」表示已验证 Pages 中的文章版本。部署失败可通过 [Actions](https://github.com/Yzinuo/yzinuo.github.io/actions/workflows/pages.yml) 检查并重跑。
 
 本机草稿使用浏览器 IndexedDB，不会上传到公开仓库。清理站点数据或换设备后无法取回，重要草稿请下载 Markdown 备份。已发布文章保留在 Git 历史中。仓库中的文章有较新版本时会阻止覆盖，请先下载草稿再刷新核对。旧 Gin 后台仍在完整部署中可用，与 Pages 不自动同步。
 

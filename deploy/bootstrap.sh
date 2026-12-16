@@ -7,7 +7,7 @@ if [[ -n "${1:-}" ]]; then
 else
   bundle=$(mktemp -d)
   trap 'rm -rf -- "$bundle"' EXIT
-  repo=Yzinuo/Gin_Gorm_Blog
+  repo=Yzinuo/yzinuo.github.io
   id=$(gh run list -R "$repo" --workflow web-image.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
   [[ "$id" =~ ^[0-9]+$ ]] || { echo "No successful web bundle found" >&2; exit 1; }
   gh run download "$id" -R "$repo" -n gvb-web-linux-amd64 -D "$bundle"
