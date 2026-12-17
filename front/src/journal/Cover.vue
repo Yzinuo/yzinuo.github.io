@@ -1,14 +1,14 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 import Masthead from './Masthead.vue'
-import portrait from '@/assets/zane.webp'
+import HelmetPortrait from './HelmetPortrait.vue'
 
 defineProps({ count: Number })
 const field = ref(null)
+const portrait = ref(null)
 const cover = ref(null)
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 let frame
-let clearReveal
 let lastTime = 0
 let observer
 let visible = true
@@ -59,19 +59,12 @@ function resize() {
   draw(performance.now())
 }
 function follow(e) {
+  portrait.value.track(e)
   if (motion.matches)
     return
   const box = cover.value.getBoundingClientRect()
   tx = (e.clientX - box.left) / box.width - 0.5
   ty = (e.clientY - box.top) / box.height - 0.5
-  const layer = cover.value.querySelector('.ink-print')
-  const bounds = layer.getBoundingClientRect()
-  const px = (e.clientX - bounds.left) / bounds.width
-  const py = (e.clientY - bounds.top) / bounds.height
-  layer.style.setProperty('--sweep', (py * 100 + (px - .5) * 26) + '%')
-  layer.classList.toggle('active', px > .06 && px < .94 && py > 0 && py < .85)
-  clearTimeout(clearReveal)
-  clearReveal = setTimeout(() => layer.classList.remove('active'), 650)
   cover.value.style.setProperty('--x', `${tx * 52}px`)
   cover.value.style.setProperty('--y', `${ty * 52}px`)
 }
@@ -86,7 +79,6 @@ onMounted(() => {
   motion.addEventListener('change', resize)
 })
 onUnmounted(() => {
-  clearTimeout(clearReveal)
   observer.disconnect()
   cancelAnimationFrame(frame)
   window.removeEventListener('resize', resize)
@@ -96,14 +88,15 @@ onUnmounted(() => {
 
 <template>
   <section ref="cover" class="cover" @pointermove="follow">
-    <h1 class="sr-only">Zane 的个人博客</h1>
+    <h1 class="sr-only">
+      Zane 的个人博客
+    </h1>
     <canvas ref="field" aria-hidden="true" />
     <svg class="signature" viewBox="0 0 1500 520" fill="none" aria-hidden="true">
       <path d="M-50 258Q133 125 512 90Q205 247 48 477C241 328 501 233 598 219C555 172 376 340 411 384S603 266 639 206L578 336Q575 368 685 269L822 144L718 313Q1002 30 911 205C762 486 1140 241 1177 116C1120 53 930 310 1062 316Q1176 333 1555 82" />
       <path d="M-50 484Q581 295 1550 377" />
     </svg>
-    <img class="hero-photo" :src="portrait" alt="以中国健美运动员陈康为参考生成的健身主题肖像" width="1122" height="1402" fetchpriority="high">
-    <img class="hero-photo ink-print" :src="portrait" alt="" width="1122" height="1402" aria-hidden="true">
+    <HelmetPortrait ref="portrait" />
     <Masthead />
     <RouterLink class="pass" to="/archives" aria-label="查看文章归档">
       <span>ARCHIVE</span>

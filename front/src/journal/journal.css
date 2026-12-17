@@ -22,7 +22,7 @@
 .zane :focus-visible { outline: 3px solid #819d14; outline-offset: 4px; }
 .zane ::selection { background: var(--acid); color: var(--ink); }
 .cover { height: 100vh; height: 100svh; position: relative; overflow: hidden; isolation: isolate; background: var(--paper); }
-.cover canvas { position: absolute; width: 100%; height: 100%; inset: 0; opacity: .76; }
+.cover > canvas { position: absolute; width: 100%; height: 100%; inset: 0; opacity: .76; }
 .signature {
   pointer-events: none; width: 111%; height: 69%; position: absolute; top: 15%; left: -6%;
   stroke: #ecede6; stroke-width: 45; stroke-linecap: round; stroke-linejoin: round;
@@ -33,7 +33,15 @@
 @keyframes write-z { from { stroke-dashoffset: 5000; } to { stroke-dashoffset: 0; } }
 .hero-photo {
   position: absolute; left: 50%; bottom: -34%; transform: translateX(-50%);
-  height: 122%; width: auto; max-width: none; pointer-events: none; user-select: none;
+  height: 122%; width: auto; max-width: none; aspect-ratio: 1122 / 1402; user-select: none;
+  pointer-events: none;
+}
+.hero-photo img,.helmet canvas { display: block; width: 100%; height: 100%; }
+.zane .helmet {
+  /* The helmet sits over the head in the 1122 × 1402 original portrait. */
+  position: absolute; left: 30.9%; top: -1.45%; width: 35.5%; height: 35.5%;
+  padding: 0; border: 0; background: none; pointer-events: auto; border-radius: 48%;
+  -webkit-tap-highlight-color: transparent;
 }
 .mast {
   position: absolute; top: 0; left: 0; width: 100%; padding: var(--edge);
@@ -197,15 +205,6 @@ body:has(.overlay[open]) { overflow: hidden; }
   .signature,.down svg,.note-row,.overlay[open],.overlay nav a,#veil.lift { animation: none; }
 }
 
-/* A moving ink stencil, with the photograph fixed underneath. */
-.ink-print {
-  opacity: 0;
-  filter: grayscale(1) contrast(1.72) sepia(1) saturate(5) hue-rotate(25deg);
-  clip-path: polygon(0 calc(var(--sweep,50%) - 2%), 38% calc(var(--sweep,50%) - 9%), 43% calc(var(--sweep,50%) - 6%), 100% calc(var(--sweep,50%) - 24%), 100% calc(var(--sweep,50%) - 10%), 62% calc(var(--sweep,50%) + 2%), 57% calc(var(--sweep,50%) - 1%), 0 calc(var(--sweep,50%) + 17%));
-  transition: opacity .42s, clip-path .24s ease-out;
-}
-.ink-print.active { opacity: 1; transition-duration: .12s,.24s; }
-@media (prefers-reduced-motion: reduce) { .ink-print { display: none; } }
 .reader .prose :not(pre) > code:not(.note-formula) { white-space: pre-wrap; overflow-wrap: anywhere; }
 .reader .prose code.note-formula { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
 .reader .prose .code-block-wrapper { max-width: 100%; }
