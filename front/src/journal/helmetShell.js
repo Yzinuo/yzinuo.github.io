@@ -23,15 +23,17 @@ export function createShell(image, width, height) {
   shell.height = height
   const ctx = shell.getContext('2d')
   const frame = ctx.createImageData(width, height)
-  const yaw = 0.285
+  const yaw = 0.435
   for (let x = 0; x < width; x++) {
     const normal = (x + 0.5) * 2 / width - 1
     const angle = Math.asin(normal) - yaw
-    const u = 148 + 142 * Math.sin(Math.max(-Math.PI / 2, angle))
+    // The faceplate flattens near the bridge, curving back at both temples.
+    const lateral = Math.sin(Math.max(-Math.PI / 2, angle))
+    const u = 148 + 142 * lateral * (1 + 0.365 * (1 - lateral ** 2))
     const left = Math.floor(u)
     const mix = u - left
     for (let y = 0; y < height; y++) {
-      const v = 4 + y * 436 / height
+      const v = 4 + y * 436 / height - 4 * Math.sin(Math.PI * y / height)
       const top = Math.floor(v)
       const row = (top * source.width + left) * 4
       const next = row + source.width * 4
@@ -49,9 +51,10 @@ export function createShell(image, width, height) {
   ctx.putImageData(frame, 0, 0)
   ctx.scale(width / 480, height / 600)
   drawBack(ctx)
+  drawHinge(ctx)
   // Light spilling from the two individual lenses onto the gold bevels.
   ctx.globalCompositeOperation = 'source-atop'
-  for (const [x, y, tilt, span] of [[195, 332, 0.21, 74], [401, 332, -0.26, 55]]) {
+  for (const [x, y, tilt, span] of [[259, 337, 0.21, 66], [410, 337, -0.26, 48]]) {
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(tilt)
@@ -67,32 +70,65 @@ export function createShell(image, width, height) {
   return shell
 }
 
-// Turning the front view exposes the rear of the shell on the left.
-// Draw the missing side behind the photographed faceplate.
+// Trace the exposed shell along the hairline, behind the raised arm, then
+// under the ear and along the jaw. Positions are in 480 × 600 canvas units.
 function drawBack(ctx) {
   ctx.save()
   ctx.globalCompositeOperation = 'destination-over'
   const back = new Path2D(
-    'M282 6 Q151 2 78 71 Q24 118 22 221 L20 318 '
-    + 'Q24 377 63 438 L163 526 L230 559 L305 502Z',
+    'M340 9 C232 -2 128 14 76 63 Q28 100 16 169 '
+    + 'Q54 219 48 311 Q25 313 23 351 Q27 407 60 441 '
+    + 'Q153 538 291 580 L347 580 L380 424Z',
   )
   ctx.clip(back)
-  ctx.strokeStyle = '#2d0b0c'
-  ctx.lineWidth = 5
-  ctx.stroke(new Path2D('M29 157 L89 100 L137 88 M27 365 L98 414 L125 458'))
-  const metal = ctx.createLinearGradient(5, 0, 118, 18)
-  metal.addColorStop(0, '#290709')
-  metal.addColorStop(0.18, '#751618')
-  metal.addColorStop(0.35, '#40070c')
-  metal.addColorStop(0.65, '#82161b')
-  metal.addColorStop(1, '#310509')
-  const gloss = ctx.createRadialGradient(102, 40, 4, 102, 40, 126)
-  gloss.addColorStop(0, 'rgba(255,221,192,.74)')
-  gloss.addColorStop(0.32, 'rgba(240,131,115,.33)')
+  ctx.lineWidth = 3
+  ctx.strokeStyle = '#260308'
+  ctx.stroke(new Path2D('M18 164 L96 96 L195 69 M31 383 L116 427 L170 492 L242 533'))
+  ctx.strokeStyle = '#dc777063'
+  ctx.stroke(new Path2D('M18 169 L97 101 L195 73 M32 389 L113 432 L167 497'))
+  const metal = ctx.createLinearGradient(18, 0, 150, 27)
+  metal.addColorStop(0, '#2d0809')
+  metal.addColorStop(0.17, '#560b0c')
+  metal.addColorStop(0.37, '#9c1923')
+  metal.addColorStop(0.42, '#6e1119')
+  metal.addColorStop(0.72, '#410207')
+  metal.addColorStop(1, '#220407')
+  const gloss = ctx.createRadialGradient(98, 56, 0, 98, 56, 140)
+  gloss.addColorStop(0, 'rgba(255,199,171,.74)')
+  gloss.addColorStop(0.35, 'rgba(234,116,106,.37)')
   gloss.addColorStop(1, 'rgba(140,22,30,0)')
   ctx.fillStyle = gloss
   ctx.fill(back)
   ctx.fillStyle = metal
   ctx.fill(back)
+  ctx.restore()
+}
+
+// The nearer ear sits below the eye line in the portrait. Its rim covers
+// the low-resolution edge of the frontal ear piece as it turns away.
+function drawHinge(ctx) {
+  ctx.save()
+  ctx.translate(99, 321)
+  ctx.rotate(-0.12)
+  ctx.scale(0.49, 1)
+  const rim = ctx.createLinearGradient(0, -99, 0, 99)
+  rim.addColorStop(0, '#925348')
+  rim.addColorStop(0.16, '#330609')
+  rim.addColorStop(0.53, '#1c0708')
+  rim.addColorStop(0.57, '#7b2d28')
+  rim.addColorStop(1, '#270808')
+  const enamel = ctx.createLinearGradient(0, -87, 0, 87)
+  enamel.addColorStop(0, '#722325')
+  enamel.addColorStop(0.22, '#4a070a')
+  enamel.addColorStop(0.49, '#701015')
+  enamel.addColorStop(0.52, '#9a2730')
+  enamel.addColorStop(0.6, '#550a0e')
+  enamel.addColorStop(1, '#290205')
+  for (const [radius, color] of [[97, rim], [90, '#230507'], [86, enamel]]) {
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, 0, Math.PI * 2)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
   ctx.restore()
 }

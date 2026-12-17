@@ -39,7 +39,7 @@
 .hero-photo img,.helmet canvas { display: block; width: 100%; height: 100%; }
 .zane .helmet {
   /* The helmet sits over the head in the 1122 × 1402 original portrait. */
-  position: absolute; left: 30.9%; top: -1.45%; width: 35.5%; height: 35.5%;
+  position: absolute; left: 32.65%; top: -.29%; width: 31.1%; height: 32.9%;
   padding: 0; border: 0; background: none; pointer-events: auto; border-radius: 48%;
   -webkit-tap-highlight-color: transparent;
 }
