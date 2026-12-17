@@ -42,6 +42,12 @@ function journal() {
       <img src="/z.svg" alt="">
     </RouterLink>
     <div class="controls">
+      <RouterLink class="meet" to="/about">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2 22 7.5V17L12 22 2 17V7.5L12 2ZM2 7.5l10 5 10-5M12 12.5V22"/>
+        </svg>
+        <span>了解 Zane</span>
+      </RouterLink>
       <button class="read" aria-label="阅读文章" @click="journal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 4c4-1 7 0 10 2 3-2 6-3 10-2v15q-6-1.5-10 1-4-2.5-10-1zM12 6v14" />
