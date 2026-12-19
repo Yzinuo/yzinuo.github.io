@@ -60,18 +60,21 @@ onUnmounted(() => {
     <div v-if="status !== 'ready'" class="scene-status" role="status" aria-live="polite">
       <span class="loading-monogram" aria-hidden="true">Z.</span>
       <template v-if="status === 'idle'">
+        <p>互动场景已准备好</p>
         <button type="button" class="the-button" @click="start">
           加载 3D 场景
         </button>
-        <small>也可以直接向下阅读</small>
+        <small>移动网络下按需加载，不影响阅读下方经历。</small>
       </template>
       <template v-else-if="status === 'loading'">
-        <p>正在加载 3D 场景</p>
+        <p>正在展开我的世界</p>
         <progress :value="progress" max="100" aria-label="3D 场景加载进度" />
         <span>{{ progress }}%</span>
+        <small>下方经历可以先行阅读</small>
       </template>
       <template v-else>
         <p>3D 场景暂时无法显示</p>
+        <small>你仍然可以阅读完整经历。</small>
         <button type="button" class="the-button" @click="start">
           重新加载
         </button>
