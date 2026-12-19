@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { createShell } from './helmetShell'
 import { createHelmetFlow } from './helmetFlow'
 import portrait from '@/assets/zane.webp'
-import helmet from '@/assets/helmet-panel.webp'
+import helmet from '@/assets/helmet-mk3.webp'
 
 const surface = ref(null)
 const pinned = ref(false)
@@ -44,7 +44,7 @@ function draw(now) {
     ctx.fill()
   }
   ctx.globalCompositeOperation = 'source-in'
-  ctx.drawImage(shell, 0, 0)
+  ctx.drawImage(shell, 0, 0, width, height)
   if (flow && previous && !pinned.value) {
     // Keep the moving reflection inside the exposed metal.
     ctx.globalCompositeOperation = 'source-atop'
@@ -108,7 +108,7 @@ defineExpose({ track })
 onMounted(() => {
   ctx = surface.value.getContext('2d')
   image.onload = () => {
-    shell = createShell(image, ctx.canvas.width, ctx.canvas.height)
+    shell = createShell(image)
     schedule()
   }
   image.fetchPriority = 'low'
