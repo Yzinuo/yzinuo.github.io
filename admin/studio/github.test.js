@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
-import { readFileSync } from 'node:fs'
+import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
-import { github, postDir } from './github.js'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
 import { parsePost, serializePost } from '../../front/src/journal/format.js'
+import { github, postDir } from './github.js'
 
 const note = { title: '中文标题 · Test', content: '一段正文\n\n![图](notes/sample.png)', tags: ['技术'], date: '2026-12-16', category: '学习' }
 const assets = { 'notes/sample.png': 'data:image/png;base64,YWJj', 'notes/unused.png': 'data:image/png;base64,eHk=' }
-function setup({ conflict, wrongUser } = {}) {
+function setup({ conflict, wrongUser, media = [] } = {}) {
   const writes = []
   const path = postDir + '25.md'
   const api = github('github_pat_mock', async (url, options) => {
@@ -21,7 +22,8 @@ function setup({ conflict, wrongUser } = {}) {
     if (!url.includes('/git/')) return reply({ owner: { id: 42 }, permissions: { push: true } })
     if (url.endsWith('/git/ref/heads/main')) return reply({ object: { sha: 'head' } })
     if (url.endsWith('/git/commits/head')) return reply({ tree: { sha: 'base' } })
-    if (url.includes('/git/trees/base?')) return reply({ tree: [{ path: postDir + '24.md', sha: 'v1' }] })
+    if (url.includes('/git/trees/base?'))
+      return reply({ tree: [{ path: `${postDir}24.md`, sha: 'v1' }, ...media] })
     if (url.endsWith('/git/blobs')) return reply({ sha: 'asset' })
     if (url.endsWith('/git/trees')) return reply({ sha: 'tree', tree: [{ path, sha: 'new' }] })
     if (url.endsWith('/git/commits')) return reply({ sha: 'commit' })
@@ -42,6 +44,36 @@ test('new post, metadata and only referenced images share a single non-forced co
   assert.deepEqual(parsePost(25, writes[1].body.tree[0].content), { ...note, id: 25, cover: '' })
   assert.deepEqual(writes[2].body.parents, ['head'])
   assert.deepEqual(writes[3], { method: 'PATCH', body: { sha: 'commit', force: false } })
+})
+
+test('immediate upload commits just the selected pictures and never forces a branch update', async () => {
+  const { api, writes } = setup()
+  await api.uploadImages(assets)
+  assert.deepEqual(writes.slice(0, 2).map(w => w.body.content), ['YWJj', 'eHk='])
+  assert.deepEqual(writes[2].body.tree.map(x => x.path), ['front/public/notes/sample.png', 'front/public/notes/unused.png'])
+  assert.deepEqual(writes[3].body.parents, ['head'])
+  assert.deepEqual(writes[4], { method: 'PATCH', body: { sha: 'commit', force: false } })
+  await assert.rejects(setup({ conflict: true }).api.uploadImages(assets), /拒绝/)
+})
+
+test('retry and publish reuse the exact uploaded bytes, including non-ASCII bytes', async () => {
+  const bytes = Buffer.from([137, 80, 78, 71, 0, 255])
+  const sha = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+  const { api, writes } = setup({ media: [{ path: 'front/public/notes/sample.png', sha }] })
+  const draft = { 'notes/sample.png': `data:image/png;base64,${bytes.toString('base64')}` }
+  await api.uploadImages(draft)
+  assert.equal(writes.length, 0)
+  await api.publish(note, draft)
+  assert.equal(writes.length, 3)
+  assert.deepEqual(writes[0].body.tree.map(x => x.path), [`${postDir}25.md`])
+})
+
+test('refuse overwriting a different picture or uploading outside notes', async () => {
+  const { api, writes } = setup({ media: [{ path: 'front/public/notes/sample.png', sha: 'different' }] })
+  await assert.rejects(api.uploadImages(assets), /冲突/)
+  await assert.rejects(api.publish(note, assets), /冲突/)
+  await assert.rejects(api.uploadImages({ 'notes/../index.html': assets['notes/sample.png'] }), /找不到/)
+  assert.equal(writes.length, 0)
 })
 
 test('refuse stale edits, missing attachments and invalid dates before updating any files', async () => {

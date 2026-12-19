@@ -8,10 +8,11 @@
 
 1. 点击「连接 GitHub」，通过弹窗中的链接创建细粒度个人访问令牌。资源所有者选 Yzinuo，仓库范围选 Only select repositories，只选择 yzinuo.github.io。仓库权限只需 Contents 的 Read and write 及自动附带的 Metadata 读取权。建议选较短有效期。
 2. 将令牌填入自己博客 HTTPS 地址下的连接框。令牌只保留在当前标签页内存，刷新或断开后需重新输入。不要将令牌放进文章、聊天、代码或 Actions 日志。在 GitHub 设置中可以撤销令牌。
-3. 新建或点选已有文章，填写标题、分类和日期，标签用逗号隔开。使用 Markdown 写作，点「＋ 图片」或粘贴图片。日期用于排序，不会定时发布。预览仅允许站内插图。单张图片不超过 10 MB。
-4. 点击「一键发布」。系统把文章与新增插图合并为一次 Git 提交，GitHub Actions 随后部署。「已提交」表示 GitHub 已接收，「已上线」表示已验证 Pages 中的文章版本。部署失败可通过 [Actions](https://github.com/Yzinuo/yzinuo.github.io/actions/workflows/pages.yml) 检查并重跑。
+3. 新建或点选已有文章，填写标题、分类和日期，标签用逗号隔开。日期用于排序，不会定时发布。在 Markdown 正文中按 Ctrl+V 或 ⌘V 粘贴截图，也可点「＋ 图片」选择文件。支持 JPG、PNG、GIF、WebP 和 AVIF，单张不超过 10 MB。编辑器会插入 `![配图](notes/文件名.png)`，立即保存本机草稿并显示预览。预览仅允许站内插图。
+4. 连接 GitHub 后，默认将新粘贴或选择的图片直接提交到 main 的 `front/public/notes/`，每批一次。**图片会立即公开，正文仍保存在本机。** 删除草稿或移除图片引用不会删除仓库中的图片。Pages 部署完成后可通过 `https://yzinuo.github.io/notes/文件名.png` 访问，也可在其他文章中复用原来的 Markdown 图片引用。
+5. 未连接或在连接框取消勾选立即上传时，新增图片只存入本机草稿。连接不会自动上传此前的图片。点击「一键发布」时会复用已上传的插图，把正文和仍需上传的插图一起提交，包括之前上传失败、正文仍在引用的图片。GitHub Actions 随后部署。「已提交」表示 GitHub 已接收，「已上线」表示已验证 Pages 中的文章版本。部署失败可通过 [Actions](https://github.com/Yzinuo/yzinuo.github.io/actions/workflows/pages.yml) 检查并重跑。
 
-本机草稿使用浏览器 IndexedDB，不会上传到公开仓库。清理站点数据或换设备后无法取回，重要草稿请下载 Markdown 备份。已发布文章保留在 Git 历史中。仓库中的文章有较新版本时会阻止覆盖，请先下载草稿再刷新核对。旧 Gin 后台仍在完整部署中可用，与 Pages 不自动同步。
+本机草稿使用浏览器 IndexedDB。刷新页面后可从「本地草稿」继续编辑，清理站点数据或换设备后无法取回草稿，重要草稿请下载 Markdown 备份。已发布文章保留在 Git 历史中。仓库中的文章有较新版本时会阻止覆盖，请先下载草稿再刷新核对。旧 Gin 后台仍在完整部署中可用，与 Pages 不自动同步。
 
 ## 在 IDE 中写作
 

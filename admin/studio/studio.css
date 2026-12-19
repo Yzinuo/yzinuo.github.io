@@ -62,6 +62,9 @@ dialog { width: min(460px,94vw); padding: 32px; color: inherit; background: #fcf
 dialog::backdrop,.shade { background: #14170dc0; }
 dialog h2 { font-size: 28px; letter-spacing: -.04em; margin: 14px 0; }
 dialog p { margin: 15px 0; overflow-wrap: anywhere; }
+.image-option { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; cursor: pointer; }
+.image-option input { width: auto; margin: 4px 0; accent-color: #42620b; }
+.image-option small { display: block; margin-top: 4px; color: #65685d; font: inherit; font-size: 12px; letter-spacing: normal; }
 .close { position: absolute; top: 10px; right: 12px; font-size: 22px; }
 dialog .publish { width: 100%; }
 @media (max-width: 900px) {

@@ -6,6 +6,7 @@ import { sanitizeHtml } from '../../front/src/utils/sanitize.js'
 import { serializePost, validatePost } from '../../front/src/journal/format.js'
 import { github, project, repository } from './github.js'
 import { draftStore } from './drafts.js'
+import { clipboardImages, imagePath, readImage } from './images.js'
 
 const [owner, repo] = repository.split('/')
 const tokenURL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
@@ -30,7 +31,12 @@ const picker = ref(null)
 const sidebar = ref(false)
 const pending = ref(false)
 const saving = ref(false)
+const uploadNow = ref(false)
+const processingImages = ref(0)
+const locked = computed(() => busy.value || processingImages.value > 0)
 const form = ref(blank())
+let uploads = Promise.resolve()
+let publishedPreviews = {}
 let client
 let timer
 let revision = 0
@@ -106,7 +112,7 @@ async function save() {
   finally { saving.value = false }
 }
 window.addEventListener('beforeunload', (e) => {
-  if (pending.value || busy.value) {
+  if (pending.value || locked.value) {
     e.preventDefault()
     e.returnValue = ''
   }
@@ -119,7 +125,7 @@ function reset(item) {
   sidebar.value = false
 }
 async function open(item) {
-  if (busy.value || !await save())
+  if (locked.value || !await save())
     return
   clearTimeout(poll)
   if (!item)
@@ -135,7 +141,7 @@ async function open(item) {
   }
 }
 async function discard(item) {
-  if (busy.value || !confirm('仅删除这份本机草稿？已发布的文章不会改变。'))
+  if (locked.value || !confirm('仅删除这份本机草稿？已发布的文章不会改变。'))
     return
   if (form.value.key === item.key)
     reset(blank())
@@ -144,6 +150,7 @@ async function discard(item) {
 }
 function login(publishAfter = false) {
   resumePublish.value = publishAfter
+  uploadNow.value = true
   error.value = ''
   auth.value.showModal()
   input.value.focus()
@@ -171,6 +178,7 @@ async function connect() {
 }
 function disconnect() {
   client = undefined
+  uploadNow.value = false
   user.value = ''
   message.value = '已断开连接。本机草稿仍保留。'
 }
@@ -187,7 +195,7 @@ function preview(html) {
   for (const img of template.content.querySelectorAll('img')) {
     const src = img.getAttribute('src')
     if (src?.startsWith('notes/'))
-      img.src = form.value.assets[src] || '../' + src
+      img.src = form.value.assets[src] || publishedPreviews[src] || `../${src}`
     else
       img.removeAttribute('src')
   }
@@ -197,33 +205,55 @@ function preview(html) {
   }
   return template.innerHTML
 }
-async function addImages(files, callback) {
-  const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' }
-  const key = form.value.key
+function pasteImages(event) {
+  const files = clipboardImages(event.clipboardData)
+  if (!files.length)
+    return
+  // Handle the image once, before CodeMirror's own paste handler.
+  event.preventDefault()
+  event.stopPropagation()
+  addImages(files)
+}
+async function addImages(inputFiles) {
+  const files = Array.from(inputFiles)
+  if (busy.value || !files.length)
+    return
+  const session = uploadNow.value && client
+  const draft = form.value
+  processingImages.value++
   try {
-    const paths = []
-    for (const file of files) {
-      if (!extensions[file.type] || file.size > 10 * 1024 * 1024)
-        throw new Error('请选择 10 MB 以内的 JPG、PNG、GIF、WebP 或 AVIF 图片。')
-      const data = await new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onerror = () => reject(reader.error)
-        reader.onload = () => resolve(reader.result)
-        reader.readAsDataURL(file)
-      })
-      if (key !== form.value.key || busy.value)
+    const paths = files.map(imagePath)
+    const batch = {}
+    for (const [index, file] of files.entries())
+      batch[paths[index]] = await readImage(file)
+    if (draft !== form.value || busy.value)
+      return
+    Object.assign(draft.assets, batch)
+    editor.value.insert(() => ({
+      targetValue: paths.map(path => `![配图](${path})\n`).join(''),
+      select: false,
+      deviationStart: 0,
+      deviationEnd: 0,
+    }))
+    if (!await save() || !session || client !== session)
+      return
+
+    // Read main after earlier uploads have committed, even for rapid consecutive pastes.
+    uploads = uploads.then(async () => {
+      if (session !== client)
         return
-      const path = 'notes/' + crypto.randomUUID() + '.' + extensions[file.type]
-      form.value.assets[path] = data
-      paths.push(path)
-    }
-    if (callback)
-      callback(paths)
-    else if (paths.length)
-      editor.value.insert(() => ({ targetValue: '\n' + paths.map(path => '![配图](' + path + ')').join('\n') + '\n', select: false, deviationStart: 0, deviationEnd: 0 }))
+      await session.uploadImages(batch)
+      message.value = '图片已保存到 GitHub，正文仍是草稿。'
+    }).catch((e) => {
+      error.value = `图片已存本机，未能确认上传，发布时会重试。${e.message}`
+    })
+    await uploads
   }
   catch (e) { warn(e) }
-  finally { picker.value.value = '' }
+  finally {
+    processingImages.value--
+    picker.value.value = ''
+  }
 }
 function download() {
   let text
@@ -247,6 +277,7 @@ async function checkOnline(result, attempt = 0) {
       return
     if (notes.some(n => n.sha === result.sha && n.id === result.id)) {
       catalog.value = notes
+      publishedPreviews = {}
       message.value = '已上线'
       link.value = articleURL.value
       return
@@ -259,7 +290,7 @@ async function checkOnline(result, attempt = 0) {
     message.value = '已提交，请在 GitHub Actions 查看部署结果。'
 }
 async function publish() {
-  if (busy.value)
+  if (locked.value)
     return
   error.value = ''
   try {
@@ -276,6 +307,8 @@ async function publish() {
     const { key, assets, ...fields } = post
     const online = { ...fields, ...result }
     catalog.value = [online, ...catalog.value.filter(n => n.id !== online.id)]
+    // Pages may still serve the previous build for a few minutes.
+    publishedPreviews = assets
     reset({ ...blank(), ...online, assets: {} })
     message.value = '已提交，等待 Pages 上线…'
     link.value = project + '/actions/workflows/pages.yml'
@@ -296,7 +329,9 @@ async function publish() {
   <div class="studio">
     <aside :class="{ shown: sidebar }">
       <a class="brand" href="../"><img :src="'../z.svg'" alt=""> ZANE <small>STUDIO</small></a>
-      <button class="new" :disabled="busy" @click="open()">＋　新建文章</button>
+      <button class="new" :disabled="locked" @click="open()">
+        ＋&emsp;新建文章
+      </button>
       <div class="tabs">
         <button v-for="name in ['线上文章', '本地草稿']" :key="name" :class="{ selected: tab === name }" @click="tab = name; query = ''">
           {{ name }} <small>{{ name === '线上文章' ? catalog.length : drafts.length }}</small>
@@ -306,11 +341,13 @@ async function publish() {
       <div class="entries">
         <p v-if="!list.length">{{ loading ? '正在加载…' : '暂无文章' }}</p>
         <div v-for="item in list" :key="item.key || item.id" class="entry" :class="{ current: item.key ? form.key === item.key : form.id === item.id }">
-          <button @click="open(item)">
+          <button :disabled="locked" @click="open(item)">
             <strong>{{ item.title || '无标题草稿' }}</strong>
             <small>{{ item.date }}　{{ item.category }}</small>
           </button>
-          <button v-if="item.key" aria-label="删除本地草稿" @click="discard(item)">×</button>
+          <button v-if="item.key" :disabled="locked" aria-label="删除本地草稿" @click="discard(item)">
+            ×
+          </button>
         </div>
       </div>
       <a class="back" href="../">↖　查看博客</a>
@@ -320,10 +357,16 @@ async function publish() {
       <header>
         <button class="mobile" aria-label="文章列表" @click="sidebar = true">☰</button>
         <span class="location">{{ form.id ? '编辑文章 / ' + form.id : '新建文章' }}</span>
-        <button v-if="!user" :disabled="busy" @click="login()">连接 GitHub</button>
-        <button v-else :disabled="busy" @click="disconnect">{{ user }} · 断开</button>
+        <button v-if="!user" :disabled="locked" @click="login()">
+          连接 GitHub
+        </button>
+        <button v-else :disabled="locked" @click="disconnect">
+          {{ user }} · 断开
+        </button>
         <button :disabled="busy || saving" @click="save">保存草稿</button>
-        <button class="publish" :disabled="busy" @click="publish">{{ busy ? '处理中…' : '一键发布 ↗' }}</button>
+        <button class="publish" :disabled="locked" @click="publish">
+          {{ busy ? '处理中…' : processingImages ? '保存图片中…' : '一键发布 ↗' }}
+        </button>
       </header>
       <div v-if="error || message" role="status" :class="['banner', { error }]">
         {{ error || message }}
@@ -347,13 +390,15 @@ async function publish() {
           <span />
           <button v-for="name in ['写作', '分栏', '预览']" :key="name" :class="{ selected: mode === name }" @click="mode = name; editor?.togglePreview(name !== '写作')">{{ name }}</button>
         </div>
-        <MdEditor ref="editor" :key="form.key" v-model="form.content" :class="{ onlyPreview: mode === '预览' }"
+        <MdEditor
+          ref="editor" :key="form.key" v-model="form.content" :class="{ onlyPreview: mode === '预览' }"
           :toolbars="[]" :footers="[]" :preview="mode !== '写作'" :sanitize="preview" :read-only="busy"
           no-upload-img no-iconfont no-katex no-mermaid no-highlight no-prettier no-img-zoom-in
-          placeholder="在这里写 Markdown，或粘贴图片…" @on-save="save" @on-upload-img="addImages" />
+          placeholder="在这里写 Markdown，或粘贴图片…" @paste.capture="pasteImages" @on-save="save" @on-upload-img="addImages"
+        />
       </section>
       <footer>
-        <span>{{ form.content.length }} 字　{{ saved || '草稿仅保存在本机' }}</span>
+        <span>{{ form.content.length }} 字&emsp;{{ saved || '草稿仅保存在本机' }}&emsp;{{ user && uploadNow ? '新图片立即公开' : '图片随文章发布' }}</span>
         <button @click="download">下载 Markdown ↓</button>
       </footer>
     </main>
@@ -361,9 +406,13 @@ async function publish() {
       <button class="close" :disabled="busy" aria-label="关闭" @click="auth.close()">×</button>
       <small>GITHUB / {{ owner }}</small>
       <h2>连接写作后台</h2>
-      <p>使用仓库所有者的细粒度令牌，发布时会将文章和图片提交至 <b>{{ repository }}</b> 的 main 分支。内容将公开。</p>
+      <p>使用仓库所有者的细粒度令牌连接 <b>{{ repository }}</b>。草稿正文保存在本机，点击发布后才会公开。</p>
       <p><a :href="tokenURL" target="_blank" rel="noopener noreferrer">创建细粒度令牌 ↗</a>，仅选择 <b>{{ repo }}</b>，授予 <b>Contents · Read and write</b>。</p>
       <input ref="input" type="password" aria-label="GitHub 令牌" placeholder="github_pat_…" autocomplete="off" spellcheck="false" @keydown.enter.prevent="!busy && connect()">
+      <label class="image-option">
+        <input v-model="uploadNow" type="checkbox" :disabled="busy">
+        <span>连接后，粘贴或选择图片即上传到 GitHub<small>图片会立即公开，删除草稿不会删除仓库中的图片。取消勾选可改为随文章一起发布。</small></span>
+      </label>
       <p>令牌只在当前页面内存中使用，刷新或断开即清除。</p>
       <p v-if="error" class="error">{{ error }}</p>
       <button class="publish" :disabled="busy" @click="connect">{{ busy ? '连接中…' : resumePublish ? '连接并发布' : '连接 GitHub' }}</button>
