@@ -60,21 +60,18 @@ onUnmounted(() => {
     <div v-if="status !== 'ready'" class="scene-status" role="status" aria-live="polite">
       <span class="loading-monogram" aria-hidden="true">Z.</span>
       <template v-if="status === 'idle'">
-        <p>互动场景已准备好</p>
         <button type="button" class="the-button" @click="start">
           加载 3D 场景
         </button>
-        <small>移动网络下按需加载，不影响阅读下方经历。</small>
+        <small>也可以直接向下阅读</small>
       </template>
       <template v-else-if="status === 'loading'">
-        <p>正在展开我的世界</p>
+        <p>正在加载 3D 场景</p>
         <progress :value="progress" max="100" aria-label="3D 场景加载进度" />
         <span>{{ progress }}%</span>
-        <small>下方经历可以先行阅读</small>
       </template>
       <template v-else>
         <p>3D 场景暂时无法显示</p>
-        <small>你仍然可以阅读完整经历。</small>
         <button type="button" class="the-button" @click="start">
           重新加载
         </button>
@@ -89,7 +86,7 @@ onUnmounted(() => {
   position: fixed;
   inset: 0 36% 0 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 54% 44%, #82655f 0, #503c3d 38%, #251c22 78%);
+  background: radial-gradient(ellipse at 54% 44%, #78816c 0, #49513f 38%, var(--bg-stage) 78%);
   color: #ffffff;
 }
 canvas {
@@ -101,7 +98,7 @@ canvas {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(0deg, #170e1677, transparent 33%);
+  background: linear-gradient(0deg, #24291e99, transparent 33%);
 }
 .scene-status {
   position: absolute;
@@ -117,14 +114,14 @@ canvas {
 }
 .loading-monogram {
   font: 72px Georgia, serif;
-  color: var(--brand);
+  color: var(--acid);
 }
 .scene-status p {
   font-size: 16px;
   letter-spacing: 2px;
   color: #ffffff;
 }
-.scene-status .the-button { padding: 10px 18px; border-radius: 6px; color: #171114; background: var(--brand); cursor: pointer; }
+.scene-status .the-button { padding: 10px 18px; border-radius: 6px; color: var(--text-primary); background: var(--acid); cursor: pointer; }
 .scene-status .the-button:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
 .scene-status small, .scene-status > span:last-of-type {
   color: rgba(255, 255, 255, 0.7);
@@ -133,7 +130,7 @@ canvas {
 progress {
   width: min(220px, 80%);
   height: 5px;
-  accent-color: var(--brand);
+  accent-color: var(--acid);
 }
 @media (max-width: 900px) {
   .resume-stage {

@@ -33,8 +33,6 @@ const entries = computed(() => cameraMap.stickers.map((sticker, index) => {
   return { ...sticker, ...content[index], ...saved, image: saved?.image || '', originalImage: sticker.image }
 }))
 const active = computed(() => entries.value[chapter.value - 1])
-const caption = computed(() => active.value?.title || (chapter.value === 9 ? '下一章，待续。' : '每段经历，\n都有自己的坐标。'))
-const chapterLabel = computed(() => active.value?.category || (chapter.value === 9 ? 'THE NEXT CHAPTER' : 'INTRODUCTION'))
 const base = import.meta.env.BASE_URL
 const resumeStatus = ref('loading')
 const managedAssets = ref({})
@@ -133,17 +131,16 @@ onUnmounted(() => disposed = true)
 <template>
   <main class="personal-atlas">
     <ResumeScene ref="scene" :story="story" :stickers="stickers" :model-url="modelURL" @chapter="chapter = $event">
-      <div class="stage-caption" :class="{ compact: chapter !== 0 }">
-        <span>{{ String(chapter).padStart(2, '0') }} / {{ chapterLabel }}</span>
-        <h2>{{ caption }}</h2>
-        <p>{{ chapter === 0 ? '向下滚动，走近我的世界。' : '一段经历，一个坐标。' }}</p>
+      <div v-if="active" class="stage-caption compact">
+        <span>{{ String(chapter).padStart(2, '0') }} / {{ active.category }}</span>
+        <h2>{{ active.title }}</h2>
       </div>
       <div class="stage-bottom">
-        <span class="status-dot" /> <span>MOVE YOUR CURSOR · 眼神随你</span>
+        <span class="status-dot" /> <span>滚动切换贴纸</span>
       </div>
     </ResumeScene>
     <RouterLink to="/" class="atlas-wordmark" aria-label="Zane，返回博客首页">
-      ZANE<span>PERSONAL ATLAS / 个人图志</span>
+      ZANE
     </RouterLink>
     <nav class="atlas-nav" aria-label="自我介绍导航">
       <RouterLink to="/">
@@ -154,15 +151,14 @@ onUnmounted(() => disposed = true)
     </nav>
     <div ref="story" class="atlas-story">
       <section id="introduction" class="story-section introduction" data-frame="0">
-        <span class="atlas-eyebrow">A LIVING RÉSUMÉ / 自我介绍</span>
-        <h1>不止一页<br>个人履历。</h1>
-        <p>从研究到实践，从一行代码到一个作品。<br>把走过的路，留在这个小小的世界里。</p>
+        <span class="atlas-eyebrow">ABOUT</span>
+        <h1>你好，我是 Zane</h1>
+        <p>我在国科大读研，平时写代码，也喜欢健身。</p>
         <div class="intro-rule" />
         <p class="intro-tags">
-          研究 · 工程 · 开源
+          Go · 分布式系统 · 图学习
         </p>
-        <a href="#entry-1" class="atlas-scroll-link" @click.prevent="explore('entry-1')">开始探索 <span aria-hidden="true">↓</span></a>
-        <small>08 EXPERIENCES / 一段持续生长的旅程</small>
+        <a href="#entry-1" class="atlas-scroll-link" @click.prevent="explore('entry-1')">查看经历 <span aria-hidden="true">↓</span></a>
         <p v-if="resumeStatus === 'error'" role="status">
           最新经历暂未加载，正在展示默认介绍。
           <button type="button" class="entry-focus" @click="loadResumeAndAssets">
@@ -183,17 +179,15 @@ onUnmounted(() => disposed = true)
           </li>
         </ul>
         <button type="button" class="entry-focus" @click="scene?.focus(entry.frame)">
-          聚焦这个坐标 <span aria-hidden="true">↗</span>
+          聚焦贴纸 <span aria-hidden="true">↗</span>
         </button>
       </section>
       <section id="next-chapter" class="story-section next-chapter" data-frame="500">
-        <span class="atlas-eyebrow">THE NEXT CHAPTER</span>
-        <h2>继续探索，<br>继续创造。</h2>
-        <p>新的想法，正在成为下一个作品。</p>
+        <h2>谢谢你读到这里。</h2>
         <RouterLink to="/" class="atlas-return">
-          回到博客，阅读我的记录 <span aria-hidden="true">↗</span>
+          返回博客 <span aria-hidden="true">↗</span>
         </RouterLink>
-        <a href="#introduction" class="entry-focus" @click.prevent="explore('introduction')">回到起点 ↑</a>
+        <a href="#introduction" class="entry-focus" @click.prevent="explore('introduction')">回到顶部 ↑</a>
       </section>
       <section v-if="html || textStatus !== 'ready'" id="more-about" class="about-copy" aria-label="更多关于我">
         <h2>更多关于我</h2>
@@ -208,7 +202,7 @@ onUnmounted(() => disposed = true)
         <article v-else class="max-w-none prose prose-truegray" v-html="html" />
       </section>
       <footer class="atlas-footer">
-        © {{ new Date().getFullYear() }} Zane · 研究 / 工程 / 开源
+        © {{ new Date().getFullYear() }} Zane
       </footer>
     </div>
   </main>
@@ -216,6 +210,14 @@ onUnmounted(() => disposed = true)
 
 <style scoped>
 .personal-atlas {
+  --bg-page: #fafaf7;
+  --bg-stage: #24291e;
+  --text-primary: #24291e;
+  --text-muted: #5b6155;
+  --brand: #516916;
+  --brand-soft: #eff4df;
+  --acid: #ceff00;
+  --border-color: #dedfd4;
   background: var(--bg-page);
   color: var(--text-primary);
 }
@@ -230,12 +232,6 @@ onUnmounted(() => disposed = true)
   font: 31px Georgia, serif;
   letter-spacing: 3px;
   color: #ffffff;
-}
-.atlas-wordmark span {
-  max-width: 140px;
-  font: 10px/1.8 Georgia, serif;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.85);
 }
 .atlas-nav {
   position: fixed;
@@ -261,7 +257,7 @@ onUnmounted(() => disposed = true)
   right: 28px;
   bottom: 96px;
   pointer-events: none;
-  text-shadow: 0 2px 24px #190e1bcc;
+  text-shadow: 0 2px 24px #24291ecc;
   color: #ffffff;
 }
 .stage-caption > span {
@@ -276,12 +272,6 @@ onUnmounted(() => disposed = true)
   margin: 15px 0 12px;
   color: #ffffff;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
-}
-.stage-caption p {
-  font-size: 12px;
-  letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
 }
 .stage-bottom {
   position: absolute;
@@ -299,7 +289,7 @@ onUnmounted(() => disposed = true)
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--acid);
 }
 .atlas-story {
   position: relative;
@@ -335,7 +325,7 @@ onUnmounted(() => disposed = true)
 .intro-rule {
   height: 1px;
   width: 36px;
-  background: var(--brand);
+  background: var(--acid);
   margin: 35px 0 22px;
 }
 .intro-tags {
@@ -354,13 +344,6 @@ onUnmounted(() => disposed = true)
 .atlas-scroll-link span {
   font-size: 23px;
   color: var(--brand);
-}
-.story-section small {
-  font-size: 10px;
-  line-height: 1.9;
-  color: var(--text-muted);
-  margin-top: 40px;
-  letter-spacing: 1px;
 }
 .entry-number {
   font: italic 66px/1 Georgia, serif;
@@ -422,15 +405,15 @@ onUnmounted(() => disposed = true)
   background: var(--border-color);
 }
 .story-entry.active::before {
-  background: var(--brand);
+  background: var(--acid);
   box-shadow: 0 0 0 5px var(--brand-soft);
 }
 .atlas-return {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  background: var(--brand);
-  color: var(--on-brand);
+  background: var(--acid);
+  color: var(--text-primary);
   padding: 18px 20px;
   font-size: 13px;
   margin: 34px 0 18px;
@@ -466,9 +449,6 @@ onUnmounted(() => disposed = true)
     left: 25px;
     top: 25px;
   }
-  .atlas-wordmark span {
-    display: none;
-  }
   .stage-caption {
     left: 25px;
   }
@@ -484,6 +464,7 @@ onUnmounted(() => disposed = true)
   }
   .atlas-nav {
     width: auto;
+    color: var(--bg-page);
     min-height: 60px;
     background: none;
     padding: 12px 18px;
@@ -512,9 +493,6 @@ onUnmounted(() => disposed = true)
   }
   .stage-caption.compact h2 {
     font-size: 21px;
-  }
-  .stage-caption p {
-    display: none;
   }
   .stage-caption > span {
     font-size: 9px;
@@ -545,9 +523,6 @@ onUnmounted(() => disposed = true)
   }
   .story-entry h2 {
     font-size: 27px;
-  }
-  .story-section small {
-    margin-top: 24px;
   }
 }
 </style>
