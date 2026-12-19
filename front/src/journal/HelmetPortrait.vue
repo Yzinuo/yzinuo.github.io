@@ -4,34 +4,87 @@ import { createShell } from './helmetShell'
 import { createHelmetFlow } from './helmetFlow'
 import portrait from '@/assets/zane.webp'
 import helmet from '@/assets/helmet-mk3.webp'
+import grid from '@/assets/helmet-grid.webp'
 
+const figure = ref(null)
+const paper = ref(null)
 const surface = ref(null)
 const pinned = ref(false)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const image = new Image()
-let flow, ctx, frame, lastTime, previous
+const center = { x: 0.5, y: 0.5 }
+let aim = center
+let pose = center
+let tip, flow, ctx, frame, lastTime, shell
+let flowing = false
 let reveal = 0
-let shell
 
 function schedule() {
-  if (shell && !frame)
+  if (!frame)
     frame = requestAnimationFrame(draw)
+}
+
+function ease(from, to, rate, dt) {
+  const t = 1 - Math.exp(-rate * dt)
+  if (Math.abs(to.x - from.x) + Math.abs(to.y - from.y) < 0.0005)
+    return to
+  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
+}
+
+// The solid shell inherits the entire pose. Only the floating sketch drifts.
+function sway(dt) {
+  pose = reduced.matches ? center : ease(pose, aim, 0.071, dt)
+  const u = (pose.x - 0.5) * 2
+  const v = (pose.y - 0.5) * 2
+  const style = figure.value.style
+  style.transform = `translate3d(${-50 + u * 1.1}%, ${v * 0.6}%, 0)
+    perspective(1500px) rotateY(${u * 2.8}deg) rotateX(${-v * 1.3}deg) rotateZ(${u * 0.82}deg)`
+  style.setProperty('--drift', `translate3d(${-u * 1.25}%, ${-v * 0.9}%, 0)`)
+}
+
+function faceBounds() {
+  const box = paper.value.getBoundingClientRect()
+  const rect = surface.value.getBoundingClientRect()
+  return {
+    x: (rect.left - box.left) / box.width,
+    y: (rect.top - box.top) / box.height,
+    width: rect.width / box.width,
+    height: rect.height / box.height,
+  }
 }
 
 function draw(now) {
   frame = 0
   const dt = Math.min(2, (now - lastTime) * 0.06 || 1)
   lastTime = now
-  const { width, height } = ctx.canvas
-  ctx.clearRect(0, 0, width, height)
-  if (flow) {
-    if (flow.advance(dt))
-      ctx.putImageData(flow.stencil(), 0, 0)
-    else flow = null
+  if (pose !== aim)
+    sway(dt)
+  const target = Number(pinned.value)
+  if (flowing || reveal !== target) {
+    if (flowing && tip) {
+      const next = ease(tip, aim, 0.46, dt)
+      flow.push(tip, next)
+      tip = next
+    }
+    if (flowing)
+      flowing = flow.advance(dt)
+    if (shell)
+      paint(dt, target)
   }
+  if (flowing || (shell && reveal !== target) || pose !== aim)
+    schedule()
+  else lastTime = 0
+}
+
+function paint(dt, target) {
+  const { width, height } = ctx.canvas
+  const face = flowing && faceBounds()
+  if (face)
+    ctx.putImageData(flow.stencil(face), 0, 0)
+  else
+    ctx.clearRect(0, 0, width, height)
 
   // A tap or keyboard activation holds the entire helmet in view.
-  const target = Number(pinned.value)
   reveal = reduced.matches ? target : Math.max(0, Math.min(1, reveal + (target ? 1 : -1) * dt / 36))
   if (reveal > 0) {
     const depth = height * reveal
@@ -45,11 +98,10 @@ function draw(now) {
   }
   ctx.globalCompositeOperation = 'source-in'
   ctx.drawImage(shell, 0, 0, width, height)
-  if (flow && previous && !pinned.value) {
-    // Keep the moving reflection inside the exposed metal.
+  if (face && tip && !pinned.value) {
     ctx.globalCompositeOperation = 'source-atop'
-    const x = width * previous.x
-    const y = height * previous.y
+    const x = width * (tip.x - face.x) / face.width
+    const y = height * (tip.y - face.y) / face.height
     const reflection = ctx.createLinearGradient(x - 100, y - 25, x + 100, y + 25)
     reflection.addColorStop(0, 'rgba(255,242,210,0)')
     reflection.addColorStop(0.5, 'rgba(255,242,210,.19)')
@@ -58,53 +110,41 @@ function draw(now) {
     ctx.fillRect(0, 0, width, height)
   }
   ctx.globalCompositeOperation = 'source-over'
-  if (flow || reveal !== target)
-    schedule()
 }
 
-function track(event) {
-  if (event.pointerType === 'touch' || reduced.matches || pinned.value)
-    return
-  const rect = surface.value.getBoundingClientRect()
-  const x = (event.clientX - rect.left) / rect.width
-  const y = (event.clientY - rect.top) / rect.height
-  const prev = previous
-  previous = { x, y, time: event.timeStamp }
-  if (Math.hypot(x - 0.5, y - 0.5) > 0.59)
-    return
-
-  // Sample the whole sweep, even when the browser coalesces pointer events.
-  const dx = prev ? x - prev.x : 0.16
-  const dy = prev ? y - prev.y : -0.035
-  const distance = Math.hypot(dx, dy)
-  if (distance < 0.001)
-    return
-  const elapsed = prev ? Math.max(8, event.timeStamp - prev.time) : 16
-  const force = Math.min(4.2, distance * 1150 / Math.min(50, elapsed))
-  const steps = Math.min(8, Math.ceil(distance / 0.12))
-  const scale = force / (distance * Math.sqrt(steps))
-  flow ||= createHelmetFlow()
-  for (let i = 0; i < steps; i++) {
-    const f = i / steps
-    flow.push(x - dx * f, y - dy * f, dx * scale, dy * scale)
+function track(x, y, aspect) {
+  aim = { x, y }
+  if (!pinned.value) {
+    tip ||= { x: x - 0.04, y: y + 0.008 }
+    flow ||= createHelmetFlow(aspect, paper.value)
+    flowing = true
   }
+  schedule()
+}
+
+function leave() {
+  aim = center
+  tip = null
   schedule()
 }
 
 function toggle() {
   pinned.value = !pinned.value
-  previous = null
+  tip = null
   schedule()
 }
 
 function reset() {
   pinned.value = false
   flow = null
-  previous = null
-  schedule()
+  flowing = false
+  reveal = 0
+  paper.value.getContext('2d').clearRect(0, 0, paper.value.width, paper.value.height)
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  leave()
 }
 
-defineExpose({ track })
+defineExpose({ track, leave, reset })
 onMounted(() => {
   ctx = surface.value.getContext('2d')
   image.onload = () => {
@@ -113,19 +153,18 @@ onMounted(() => {
   }
   image.fetchPriority = 'low'
   image.src = helmet
-  reduced.addEventListener('change', reset)
   window.addEventListener('blur', reset)
 })
 onUnmounted(() => {
   image.onload = null
   cancelAnimationFrame(frame)
-  reduced.removeEventListener('change', reset)
   window.removeEventListener('blur', reset)
 })
 </script>
 
 <template>
-  <div class="hero-photo">
+  <canvas ref="paper" class="wake" aria-hidden="true" />
+  <div ref="figure" class="hero-photo">
     <img
       :src="portrait" alt="以中国健美运动员陈康为参考生成的健身主题肖像"
       width="1122" height="1402" fetchpriority="high"
@@ -134,6 +173,7 @@ onUnmounted(() => {
       class="helmet" type="button" aria-label="切换钢铁侠头盔" :aria-pressed="pinned"
       @click="toggle" @keydown.esc="reset" @blur="reset"
     >
+      <img class="helmet-guide" :src="grid" alt="" draggable="false">
       <canvas ref="surface" width="480" height="600" aria-hidden="true" />
     </button>
   </div>

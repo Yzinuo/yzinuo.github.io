@@ -52,6 +52,8 @@ function draw(time) {
     frame = requestAnimationFrame(draw)
 }
 function resize() {
+  recenter()
+  portrait.value.reset()
   const scale = Math.min(1.6, devicePixelRatio)
   field.value.width = cover.value.clientWidth * scale
   field.value.height = cover.value.clientHeight * scale
@@ -59,20 +61,28 @@ function resize() {
   draw(performance.now())
 }
 function follow(e) {
-  portrait.value.track(e)
-  if (motion.matches)
+  if (!visible || motion.matches || !e.isPrimary)
     return
   const box = cover.value.getBoundingClientRect()
   tx = (e.clientX - box.left) / box.width - 0.5
   ty = (e.clientY - box.top) / box.height - 0.5
+  portrait.value.track(tx + 0.5, ty + 0.5, box.width / box.height)
   cover.value.style.setProperty('--x', `${tx * 52}px`)
   cover.value.style.setProperty('--y', `${ty * 52}px`)
+}
+function recenter() {
+  tx = ty = 0
+  cover.value.style.removeProperty('--x')
+  cover.value.style.removeProperty('--y')
+  portrait.value.leave()
 }
 onMounted(() => {
   observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     if (visible)
       resize()
+    else
+      portrait.value.reset()
   })
   observer.observe(cover.value)
   window.addEventListener('resize', resize)
@@ -87,7 +97,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section ref="cover" class="cover" @pointermove="follow">
+  <section ref="cover" class="cover" @pointermove="follow" @pointerleave="recenter" @pointercancel="recenter">
     <h1 class="sr-only">
       Zane 的个人博客
     </h1>
