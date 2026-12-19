@@ -47,16 +47,31 @@
 }
 .helmet-guide {
   position: absolute; width: 129%; max-width: none; height: 121%; left: -14.5%; top: -5%;
-  pointer-events: none; transform: var(--drift); opacity: .5;
+  pointer-events: none; transform: var(--drift);
   mask-image: linear-gradient(black 53%, transparent 77%);
-  filter: drop-shadow(0 .6px .3px #fffe);
   transition: opacity .45s;
+}
+.helmet-guide img {
+  display: block; width: 100%; height: 100%; opacity: .77;
+  filter: drop-shadow(0 .6px .3px #fffb);
 }
 .helmet[aria-pressed=true] .helmet-guide { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .helmet-guide { animation: trace-shell 5s ease-in-out infinite alternate; }
+  .helmet-scan {
+    position: absolute; inset: 0; overflow: hidden;
+    mask: url('../assets/helmet-grid.webp') center / 100% 100% no-repeat;
+  }
+  /* Slide one of four curved bands per cycle under the fixed wire mesh. */
+  .helmet-scan::before {
+    content: ''; position: absolute; inset: 0 0 -33.333%;
+    background: radial-gradient(ellipse 105% 100% at 50% 0,
+      transparent 51%, #11181230 63%, #111812ec 77%, #111812 80%,
+      #f1ffff 83%, #f1ffff88 87%, transparent 98%) 0 0 / 100% 25%;
+    animation: trace-shell 1.35s linear infinite;
+  }
+  .helmet[aria-pressed=true] .helmet-scan::before { animation-play-state: paused; }
 }
-@keyframes trace-shell { from { scale: .986; } to { scale: 1.015; } }
+@keyframes trace-shell { from { transform: translateY(-25%); } to { transform: translateY(0); } }
 .mast {
   position: absolute; top: 0; left: 0; width: 100%; padding: var(--edge);
   display: flex; align-items: flex-start; justify-content: space-between; z-index: 4;

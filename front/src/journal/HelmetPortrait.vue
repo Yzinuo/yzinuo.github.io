@@ -33,9 +33,10 @@ function ease(from, to, rate, dt) {
 
 // The solid shell inherits the entire pose. Only the floating sketch drifts.
 function sway(dt) {
-  pose = reduced.matches ? center : ease(pose, aim, 0.071, dt)
-  const u = (pose.x - 0.5) * 2
-  const v = (pose.y - 0.5) * 2
+  pose = reduced.matches ? center : ease(pose, aim, 0.045, dt)
+  // Scale just the pose, keeping the full pointer path for the fluid reveal.
+  const u = (pose.x - 0.5) * 0.9
+  const v = (pose.y - 0.5) * 0.9
   const style = figure.value.style
   style.transform = `translate3d(${-50 + u * 1.1}%, ${v * 0.6}%, 0)
     perspective(1500px) rotateY(${u * 2.8}deg) rotateX(${-v * 1.3}deg) rotateZ(${u * 0.82}deg)`
@@ -173,7 +174,10 @@ onUnmounted(() => {
       class="helmet" type="button" aria-label="切换钢铁侠头盔" :aria-pressed="pinned"
       @click="toggle" @keydown.esc="reset" @blur="reset"
     >
-      <img class="helmet-guide" :src="grid" alt="" draggable="false">
+      <span class="helmet-guide" aria-hidden="true">
+        <img :src="grid" alt="" draggable="false">
+        <span class="helmet-scan" />
+      </span>
       <canvas ref="surface" width="480" height="600" aria-hidden="true" />
     </button>
   </div>
