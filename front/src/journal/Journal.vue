@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Masthead from './Masthead.vue'
 import Cover from './Cover.vue'
+import { filterArchive } from './archive'
 
 const blogBase = import.meta.env.BASE_URL
 const pagesMode = import.meta.env.MODE === 'pages'
@@ -14,13 +15,12 @@ const props = defineProps({ initialNotes: Array })
 const posts = ref(props.initialNotes || [])
 const failed = ref(false)
 const query = ref(String(route.query.q || ''))
-const topic = ref(String(route.query.tag || ''))
 const loading = ref(!props.initialNotes)
-const topics = computed(() => [...new Set(posts.value.flatMap(p => p.tags))])
-const results = computed(() => posts.value.filter(p =>
-  (!topic.value || p.tags.includes(topic.value) || p.category === topic.value)
-  && [p.title, p.content, p.category, ...p.tags].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()),
-))
+const archive = computed(() => filterArchive(posts.value, {
+  category: String(route.query.category || ''),
+  tag: String(route.query.tag || ''),
+  search: query.value,
+}))
 async function load() {
   if (props.initialNotes)
     return
@@ -48,9 +48,8 @@ async function load() {
     loading.value = false
   }
 }
-function select(value) {
-  topic.value = value
-  router.replace({ query: { tag: value || undefined, q: query.value || undefined } })
+function select(category, tag) {
+  router.replace({ query: { category: category || undefined, tag: tag || undefined, q: query.value || undefined } })
 }
 function top() {
   window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
@@ -66,23 +65,34 @@ onMounted(load)
       <div class="journal-head">
         <div>
           <p class="kicker"><i /> ZANE / {{ home ? '博客文章' : '文章归档' }}</p>
-          <h2>{{ home ? 'JOURNAL' : 'ARCHIVE' }}<sup>({{ String(results.length).padStart(2, '0') }})</sup></h2>
+          <h2>{{ home ? 'JOURNAL' : 'ARCHIVE' }}<sup>({{ String(archive.results.length).padStart(2, '0') }})</sup></h2>
         </div>
         <label class="finder">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
-          <input v-model="query" type="search" placeholder="搜索标题、正文、标签" aria-label="搜索文章" @change="select(topic)">
+          <input v-model="query" type="search" placeholder="搜索标题、正文、分类、标签" aria-label="搜索文章" @change="select(archive.category, archive.tag)">
         </label>
       </div>
-      <div class="subjects">
-        <button v-for="tag in ['', ...topics]" :key="tag" :aria-pressed="topic === tag" @click="select(tag)">{{ tag || '全部' }}</button>
+      <div class="archive-filters">
+        <div class="subjects" role="group" aria-label="分类">
+          <span>分类</span>
+          <button v-for="category in ['', ...archive.categories]" :key="category" :aria-pressed="archive.category === category" @click="select(category)">
+            {{ category || '全部' }}
+          </button>
+        </div>
+        <div v-if="archive.tags.length || archive.tag" class="subjects" role="group" aria-label="标签">
+          <span>标签</span>
+          <button v-for="tag in ['', ...archive.tags]" :key="tag" :aria-pressed="archive.tag === tag" @click="select(archive.category, tag)">
+            {{ tag || '全部' }}
+          </button>
+        </div>
       </div>
       <p v-if="loading" role="status">正在加载文章…</p>
       <button v-else-if="failed" @click="load">文章未能加载，点击重试 ↻</button>
-      <div v-else-if="!results.length" role="status">没有匹配的文章。<button @click="query = ''; select('')">清除筛选 ↗</button></div>
-      <RouterLink v-for="(post, i) in results" :key="post.id" class="note-row" :to="'/article/' + post.id" :style="{ '--i': Math.min(i, 8) }">
+      <div v-else-if="!archive.results.length" role="status">没有匹配的文章。<button @click="query = ''; select()">清除筛选 ↗</button></div>
+      <RouterLink v-for="(post, i) in archive.results" :key="post.id" class="note-row" :to="'/article/' + post.id" :style="{ '--i': Math.min(i, 8) }">
         <time>{{ post.date.replaceAll('-', '.') }}</time>
         <h3>{{ post.title }}</h3>
-        <span>{{ post.tags[0] || post.category }}</span>
+        <span>{{ [post.category, post.tags[0]].filter(Boolean).join(' · ') }}</span>
         <b>↗</b>
       </RouterLink>
     </section>

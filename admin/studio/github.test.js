@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { filterArchive } from '../../front/src/journal/archive.js'
 import { parsePost, serializePost } from '../../front/src/journal/format.js'
 import { github, postDir } from './github.js'
 
@@ -44,6 +45,26 @@ test('new post, metadata and only referenced images share a single non-forced co
   assert.deepEqual(parsePost(25, writes[1].body.tree[0].content), { ...note, id: 25, cover: '' })
   assert.deepEqual(writes[2].body.parents, ['head'])
   assert.deepEqual(writes[3], { method: 'PATCH', body: { sha: 'commit', force: false } })
+})
+
+test('a newly published category is selectable without any tags', async () => {
+  const { api, writes } = setup()
+  const category = '新分类'
+  await api.publish({ ...note, category, tags: [], content: '没有标签的文章' })
+  const post = parsePost(25, writes[0].body.tree[0].content)
+  const posts = [post, note, { ...note, tags: ['其他'] }]
+  assert.deepEqual(filterArchive(posts).categories, [category, note.category])
+  const archive = filterArchive(posts, { category })
+  assert.deepEqual(archive.results, [post])
+  assert.deepEqual(archive.tags, [])
+  assert.deepEqual(filterArchive(posts, { tag: category }).results, [post])
+  assert.deepEqual(filterArchive(posts, { category: note.category, tag: '技术', search: 'test' }).results, [note])
+})
+
+test('category and tag links stay distinct when both names match', () => {
+  const post = { ...note, category: '技术', tags: [] }
+  assert.deepEqual(filterArchive([post, note], { category: '技术' }).results, [post])
+  assert.deepEqual(filterArchive([post, note], { tag: '技术' }).results, [note])
 })
 
 test('immediate upload commits just the selected pictures and never forces a branch update', async () => {

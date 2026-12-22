@@ -61,6 +61,7 @@ onMounted(() => {
       <h1>{{ post.title }}</h1>
       <div class="meta">
         <time>{{ post.date }}</time>
+        <RouterLink :to="{ path: '/archives', query: { category: post.category } }">{{ post.category }}</RouterLink>
         <RouterLink v-for="tag in post.tags" :key="tag" :to="{ path: '/archives', query: { tag } }"># {{ tag }}</RouterLink>
       </div>
       <div ref="body" class="prose max-w-none" v-html="html" />
